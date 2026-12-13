@@ -355,10 +355,10 @@ const STACK=[
 ];
 
 const WEEKLY=[
- {d:"LUN",split:"UPPER A",carb:"ESTÁNDAR",k:2200,tipo:"gym",color:C.blue,h:"04:30"},
- {d:"MAR",split:"LOWER A",carb:"ALTO",k:2200,tipo:"gym",color:C.orange,h:"04:30"},
+ {d:"LUN",split:"UPPER A",carb:"ESTÁNDAR",k:2200,tipo:"gym",color:C.red,h:"04:30"},
+ {d:"MAR",split:"LOWER A",carb:"ALTO",k:2200,tipo:"gym",color:C.blue,h:"04:30"},
  {d:"MIÉ",split:"LISS 35 min",carb:"BAJO",k:1900,tipo:"liss",color:C.teal,h:"06:00"},
- {d:"JUE",split:"UPPER B",carb:"ESTÁNDAR",k:2200,tipo:"gym",color:C.purple,h:"04:30"},
+ {d:"JUE",split:"UPPER B",carb:"ESTÁNDAR",k:2200,tipo:"gym",color:C.gold,h:"04:30"},
  {d:"VIE",split:"LOWER B",carb:"ALTO",k:2200,tipo:"gym",color:C.green,h:"04:30"},
  {d:"SÁB",split:"LISS 35 min",carb:"BAJO",k:1900,tipo:"liss",color:C.teal,h:"07:00"},
  {d:"DOM",split:"Descanso",carb:"BAJO",k:1800,tipo:"rest",color:C.muted,h:"—"},
@@ -372,7 +372,7 @@ function ExImg({src,alt,style={},onClick}){
  return(
   <div style={{position:"relative",overflow:"hidden",background:C.dim,...style}} onClick={onClick}>
    {st!=="ok"&&<div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4}}>
-    <span style={{fontSize:st==="load"?18:22}}>{st==="load"?"⏳":"💪"}</span>
+    <span style={{fontSize:13,color:C.muted}}>{st==="load"?"Cargando":""}</span>
     {st==="err"&&<span style={{fontSize:9,color:C.muted}}>Sin conexión</span>}
    </div>}
    <img src={src} alt={alt} loading="lazy" onLoad={()=>setSt("ok")} onError={()=>setSt("err")}
@@ -396,7 +396,7 @@ function Modal({src,alt,onClose}){
    </div>
    <div onClick={e=>e.stopPropagation()} style={{width:"100%",padding:"0 12px",display:"flex",alignItems:"center",justifyContent:"center"}}>
     {st==="load"&&<div style={{color:C.muted,fontSize:13}}>⏳ Cargando imagen...</div>}
-    {st==="err"&&<div style={{textAlign:"center",color:C.muted}}><div style={{fontSize:48}}>💪</div><div style={{fontSize:13,marginTop:8}}>Sin conexión a internet</div></div>}
+    {st==="err"&&<div style={{textAlign:"center",color:C.muted}}><div style={{fontFamily:"var(--display)",fontSize:48,fontWeight:800}}>Sin imagen</div><div style={{fontSize:13,marginTop:8}}>Sin conexión a internet</div></div>}
     <img src={src} alt={alt} loading="eager" onLoad={()=>setSt("ok")} onError={()=>setSt("err")}
      style={{maxWidth:"100%",maxHeight:"76vh",width:"auto",height:"auto",objectFit:"contain",borderRadius:10,display:st==="ok"?"block":"none",boxShadow:"0 8px 40px rgba(0,0,0,0.6)"}}/>
    </div>
@@ -418,7 +418,7 @@ function FloatTimer({info,onSkip}){
    <div style={{display:"flex",alignItems:"center",gap:12}}>
     <div style={{textAlign:"center",minWidth:56}}>
      <div style={{fontFamily:"var(--display)",fontSize:40,color:col,fontWeight:800,lineHeight:1}}>{fmt(timeLeft)}</div>
-     <div style={{fontSize:9,color:C.muted,marginTop:2,letterSpacing:"1px"}}>{isWork?"Trabajo":"Descanso"}</div>
+     <div style={{fontSize:13,color:C.muted,marginTop:2}}>{isWork?"Trabajo":"Descanso"}</div>
     </div>
     <div style={{flex:1,minWidth:0}}>
      <div style={{fontSize:11,color:C.text,marginBottom:4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{exName} · Set {setNum}</div>
@@ -576,7 +576,7 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
        onClick={()=>onPreview({src:ex.img,alt:cleanName})}>
        <ExImg src={ex.img} alt={cleanName} style={{width:"100%",height:"100%"}}/>
        <div style={{position:"absolute",bottom:8,right:8,background:"rgba(0,0,0,0.65)",borderRadius:6,padding:"4px 8px",fontSize:10,color:"#fff",display:"flex",alignItems:"center",gap:4}}>
-        🔍 <span>Ver completa</span>
+        <span>Ver completa</span>
        </div>
       </div>
      )}
@@ -592,17 +592,14 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
       <div style={{marginBottom:12}}>
        <div style={{fontSize:13,color:C.teal,fontWeight:700,marginBottom:8}}>Variantes: mismo músculo, otro equipo</div>
        {ex.v.map((vr,vi)=>(
-        <div key={vi} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",background:C.dim,borderRadius:9,marginBottom:5,cursor:"zoom-in",border:`1px solid ${C.border}`}}
+        <div key={vi} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onPreview({src:vr.img,alt:vr.n});}} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 12px",background:C.dim,borderRadius:16,marginBottom:6,cursor:"zoom-in"}}
          onClick={()=>onPreview({src:vr.img,alt:vr.n})}>
-         <div style={{width:56,height:46,borderRadius:7,overflow:"hidden",flexShrink:0,border:`1px solid ${C.border}`,position:"relative"}}>
-          <ExImg src={vr.img} alt={vr.n} style={{width:"100%",height:"100%",borderRadius:7}}/>
-          <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.22)",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:7}}>
-           <span style={{fontSize:11}}>🔍</span>
-          </div>
+         <div style={{width:64,height:54,borderRadius:12,overflow:"hidden",flexShrink:0}}>
+          <ExImg src={vr.img} alt={vr.n} style={{width:"100%",height:"100%",borderRadius:12}}/>
          </div>
          <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:12,color:C.text,fontWeight:600}}>{vr.e} {vr.n}</div>
-          <div style={{fontSize:10,color:C.muted,marginTop:2,lineHeight:1.4}}>{vr.t}</div>
+          <div style={{fontSize:15,color:C.text,fontWeight:700}}>{vr.e} {vr.n}</div>
+          <div style={{fontSize:13,color:C.muted,marginTop:2,lineHeight:1.45}}>{vr.t}</div>
          </div>
         </div>
        ))}
@@ -628,88 +625,80 @@ function MealCard({m,dayId}){
  const opts=cat?MEAL_OPTS[cat]:null;
  const recipe=opts?opts[sel]:null;
  const bc=m.zc?C.red:m.n.includes("Pre")?C.gold:m.n.includes("Shake")||m.n.includes("MAX ★")?C.green:C.blue;
-
+ const nm=m.n.replace(/\s*★/g,"").replace(/^🌙\s*/,"").trim();
+ const tgl=()=>opts&&setOpen(o=>!o);
+ const h3={fontSize:15,fontWeight:800,color:C.text,marginBottom:8};
  return(
-  <div style={{background:C.card,border:`1px solid ${C.border}`,borderLeft:`4px solid ${bc}`,borderRadius:10,marginBottom:8,overflow:"hidden"}}>
-   {/* Header */}
-   <div onClick={()=>opts&&setOpen(o=>!o)} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,padding:"12px 14px",cursor:opts?"pointer":"default"}}>
+  <div style={{background:C.card,borderRadius:18,marginBottom:10,overflow:"hidden",position:"relative"}}>
+   <div style={{position:"absolute",left:0,top:0,bottom:0,width:6,background:bc}}/>
+   <div role={opts?"button":undefined} tabIndex={opts?0:undefined} aria-expanded={opts?open:undefined} onKeyDown={e=>{if(opts&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tgl();}}} onClick={tgl} style={{display:"flex",gap:12,padding:"14px 16px 14px 22px",cursor:opts?"pointer":"default",minHeight:76}}>
     <div style={{flex:1,minWidth:0}}>
-     <div style={{fontFamily:"var(--ui-num)",fontSize:10,color:C.muted,marginBottom:3}}>{m.t}</div>
-     <div style={{fontSize:14,color:C.text,fontWeight:700}}>{m.n}</div>
-     <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.5}}>{m.d}</div>
-     {opts&&<div style={{display:"flex",alignItems:"center",gap:5,marginTop:6}}>
-      <span style={{fontSize:9,color:bc,border:`1px solid ${bc}66`,borderRadius:20,padding:"2px 8px",fontWeight:700}}>{open?`▲ cerrar`:`📖 ${opts.length} recetas disponibles`}</span>
-     </div>}
+     <div style={{fontFamily:"var(--display)",fontSize:24,fontWeight:800,color:bc,lineHeight:1}}>{m.t}</div>
+     <div style={{fontSize:16,color:C.text,fontWeight:700,marginTop:4,lineHeight:1.25}}>{nm}</div>
+     <div style={{fontSize:13,color:C.muted,marginTop:4,lineHeight:1.5}}>{m.d}</div>
+     {opts&&<div style={{marginTop:8,fontSize:13,color:bc,fontWeight:700}}>{open?"Cerrar recetas":`${opts.length} recetas para elegir`}</div>}
     </div>
-    <div style={{fontFamily:"var(--ui-num)",fontSize:16,color:C.goldL,flexShrink:0,fontWeight:700}}>{m.k}<span style={{fontSize:10,color:C.muted}}>cal</span></div>
+    <div style={{textAlign:"right",flexShrink:0}}>
+     <div style={{fontFamily:"var(--display)",fontSize:36,fontWeight:800,color:C.goldL,lineHeight:.95}}>{m.k}</div>
+     <div style={{fontSize:12,color:C.muted}}>kcal</div>
+    </div>
    </div>
 
-   {/* Recipes expanded */}
    {open&&opts&&recipe&&(
-    <div style={{borderTop:`1px solid ${C.border}`,padding:"12px 14px"}}>
-
-     {/* Option pills */}
-     <div style={{fontSize:10,color:C.muted,marginBottom:8,letterSpacing:"1px"}}>ELIGE UNA OPCIÓN:</div>
-     {/* Recipe pills — stopPropagation para que el scroll de opciones no active swipe de días */}
-     <div style={{display:"flex",gap:5,overflowX:"auto",paddingBottom:8,marginBottom:12,touchAction:"pan-x"}} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()}>
+    <div style={{padding:"4px 16px 16px 22px"}}>
+     <div style={h3}>Elige una opción</div>
+     <div style={{display:"flex",gap:8,overflowX:"auto",paddingBottom:10,marginBottom:10,touchAction:"pan-x"}} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
       {opts.map((op,oi)=>(
-       <div key={oi} onClick={()=>setSel(oi)} style={{flex:"0 0 auto",background:sel===oi?`${bc}20`:C.dim,border:`1.5px solid ${sel===oi?bc:C.border}`,borderRadius:8,padding:"6px 10px",cursor:"pointer",textAlign:"center",minWidth:70}}>
-        <div style={{fontSize:10,color:sel===oi?bc:C.muted,fontWeight:700}}>#{oi+1}</div>
-        <div style={{fontSize:9,color:sel===oi?C.text:C.muted,marginTop:2,lineHeight:1.3}}>{op.n.split(" ").slice(0,3).join(" ")}</div>
-        <div style={{fontSize:10,color:sel===oi?C.goldL:C.muted,fontWeight:700,marginTop:3}}>Q{op.cq}</div>
-       </div>
+       <button key={oi} onClick={()=>setSel(oi)} aria-pressed={sel===oi} aria-label={`Opción ${oi+1}: ${op.n}`} style={{flex:"0 0 auto",width:84,background:sel===oi?`${bc}22`:"transparent",borderRadius:16,padding:"8px 4px",display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
+        <div style={plateCss(bc,sel===oi,38)}>{oi+1}</div>
+        <div style={{fontSize:12,color:sel===oi?C.text:C.muted,lineHeight:1.25,textAlign:"center"}}>{op.n.split(" ").filter(w=>w!=="+"&&w!=="y").slice(0,2).join(" ")}</div>
+        <div style={{fontFamily:"var(--display)",fontSize:18,fontWeight:800,color:sel===oi?C.goldL:C.muted}}>Q{op.cq}</div>
+       </button>
       ))}
      </div>
 
-     {/* Selected recipe header */}
-     <div style={{background:C.dim,borderRadius:8,padding:"10px 12px",marginBottom:10}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
-       <div style={{flex:1}}>
-        <div style={{fontSize:13,color:C.text,fontWeight:700,marginBottom:3}}>{recipe.n}</div>
-        <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-         <span style={{fontSize:11,color:C.muted}}>⏱ {recipe.t}</span>
-         <span style={{fontSize:11,color:C.goldL,fontWeight:700,fontFamily:"var(--ui-num)"}}>Total: Q{recipe.cq}</span>
-        </div>
-       </div>
+     <div style={{background:C.dim,borderRadius:14,padding:"12px 14px",marginBottom:10}}>
+      <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:4}}>{recipe.n}</div>
+      <div style={{display:"flex",gap:16,alignItems:"baseline",flexWrap:"wrap"}}>
+       <span style={{fontSize:13,color:C.muted}}>Tiempo: {recipe.t}</span>
+       <span style={{fontFamily:"var(--display)",fontSize:24,color:C.goldL,fontWeight:800}}>Q{recipe.cq}</span>
       </div>
      </div>
 
-     {/* Ingredients with prices */}
-     <div style={{background:C.dim,borderRadius:8,padding:"10px 12px",marginBottom:10}}>
-      <div style={{fontSize:10,color:C.goldL,letterSpacing:"1.5px",fontWeight:700,marginBottom:8}}>INGREDIENTES Y PRECIOS</div>
+     <div style={{background:C.dim,borderRadius:14,padding:"12px 14px",marginBottom:10}}>
+      <div style={h3}>Ingredientes y precios</div>
       {recipe.is.map((ing,ii)=>(
-       <div key={ii} style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"5px 0",borderBottom:ii<recipe.is.length-1?`1px solid ${C.border}`:"none",gap:8}}>
-        <div style={{display:"flex",gap:8,flex:1,minWidth:0}}>
-         <div style={{fontFamily:"var(--ui-num)",fontSize:11,color:bc,minWidth:50,flexShrink:0,fontWeight:600}}>{ing.q}</div>
-         <div style={{fontSize:11,color:C.text,flex:1,minWidth:0}}>{ing.i}</div>
+       <div key={ii} style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"7px 0",borderBottom:ii<recipe.is.length-1?`1px solid ${C.border}`:"none",gap:10}}>
+        <div style={{display:"flex",gap:10,flex:1,minWidth:0}}>
+         <div style={{fontSize:13,color:bc,minWidth:54,flexShrink:0,fontWeight:700}}>{ing.q}</div>
+         <div style={{fontSize:14,color:C.text,flex:1,minWidth:0}}>{ing.i}</div>
         </div>
         <div style={{flexShrink:0,textAlign:"right"}}>
-         <div style={{fontFamily:"var(--ui-num)",fontSize:11,color:C.goldL,fontWeight:700}}>{ing.p>0?"Q"+ing.p.toFixed(2):"—"}</div>
-         <div style={{fontSize:9,color:C.muted}}>{ing.r}</div>
+         <div style={{fontFamily:"var(--display)",fontSize:18,color:C.goldL,fontWeight:700,lineHeight:1.1}}>{ing.p>0?"Q"+ing.p.toFixed(2):"–"}</div>
+         <div style={{fontSize:11,color:C.muted}}>{ing.r}</div>
         </div>
        </div>
       ))}
-      <div style={{display:"flex",justifyContent:"flex-end",marginTop:8,paddingTop:8,borderTop:`1px solid ${C.border}`}}>
-       <div style={{fontFamily:"var(--ui-num)",fontSize:13,color:C.goldL,fontWeight:700}}>Total: Q{recipe.cq} · {recipe.t}</div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginTop:10,paddingTop:10,borderTop:`1px solid ${C.border}`}}>
+       <span style={{fontSize:13,color:C.muted}}>Costo de la receta</span>
+       <span style={{fontFamily:"var(--display)",fontSize:26,color:C.goldL,fontWeight:800}}>Total Q{recipe.cq}</span>
       </div>
      </div>
 
-     {/* Steps */}
      <div style={{marginBottom:10}}>
-      <div style={{fontSize:10,color:C.goldL,letterSpacing:"1.5px",fontWeight:700,marginBottom:8}}>PREPARACIÓN</div>
+      <div style={h3}>Preparación</div>
       {recipe.ps.map((paso,pi)=>(
-       <div key={pi} style={{display:"flex",gap:10,marginBottom:8,alignItems:"flex-start"}}>
-        <div style={{width:22,height:22,borderRadius:"50%",background:bc,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:"#fff",fontWeight:700,flexShrink:0}}>{pi+1}</div>
-        <div style={{fontSize:12,color:C.text,lineHeight:1.6,paddingTop:2}}>{paso}</div>
+       <div key={pi} style={{display:"flex",gap:12,marginBottom:10,alignItems:"flex-start"}}>
+        <div style={plateCss(bc,true,30)}>{pi+1}</div>
+        <div style={{fontSize:14,color:C.text,lineHeight:1.6,paddingTop:3}}>{paso}</div>
        </div>
       ))}
      </div>
 
-     {/* Tip */}
      {recipe.tip&&(
-      <div style={{background:`${C.gold}10`,borderLeft:`2px solid ${C.gold}`,padding:"8px 12px",borderRadius:"0 8px 8px 0"}}>
-       <div style={{fontSize:9,color:C.gold,letterSpacing:"1.5px",fontWeight:700,marginBottom:4}}>💡 TIP</div>
-       <div style={{fontSize:11,color:C.text,lineHeight:1.7,fontStyle:"italic"}}>{recipe.tip}</div>
+      <div style={{background:`${C.gold}14`,borderLeft:`3px solid ${C.gold}`,padding:"10px 14px",borderRadius:"0 12px 12px 0"}}>
+       <div style={{fontSize:13,color:C.gold,fontWeight:800,marginBottom:4}}>Tip</div>
+       <div style={{fontSize:14,color:C.text,lineHeight:1.65,fontStyle:"italic"}}>{recipe.tip}</div>
       </div>
      )}
     </div>
@@ -728,7 +717,7 @@ function DataTab(){
  const [armed,setArmed]=useState(false);
  const fileRef=useRef(null);
  useEffect(()=>{try{navigator.storage?.persisted?.().then(setPersist);}catch{}},[]);
- const btn=(bg)=>({background:bg,color:"#fff",borderRadius:10,padding:"13px 14px",fontSize:13,fontWeight:700,width:"100%",marginBottom:8});
+ const btn=(bg)=>({background:bg,color:"#fff",borderRadius:14,padding:"15px 14px",fontSize:16,fontWeight:800,width:"100%",marginBottom:8,minHeight:52});
  const doExport=async()=>{
   const txt=exportJSON();
   const name=`gym-hosni-${new Date().toISOString().slice(0,10)}.json`;
@@ -748,17 +737,17 @@ function DataTab(){
  const doClear=()=>{if(!armed){setArmed(true);setTimeout(()=>setArmed(false),4000);return;}clearAll();setSt(stats());setArmed(false);setMsg({ok:true,t:"Datos borrados. Recargando…"});setTimeout(()=>location.reload(),700);};
  return(
   <div className="fade" style={{padding:"14px"}}>
-   <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"14px",marginBottom:12}}>
+   <div style={{background:C.card,borderRadius:18,padding:"14px",marginBottom:12}}>
     <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:8}}>Tus datos viven solo en este dispositivo</div>
     <div style={{fontSize:13,color:C.text,lineHeight:1.7}}>{st.sets} sets guardados · {st.weeks} semana(s)<br/>Semana actual: {weekKey()}</div>
     <div style={{fontSize:11,color:C.muted,marginTop:6,lineHeight:1.5}}>Safari y la app instalada guardan datos por separado, y el sistema puede borrarlos si no usas la app. Exporta un respaldo cada semana.</div>
     {!storageOk()&&<div style={{fontSize:11,color:C.red,marginTop:6}}>⚠ El almacenamiento está bloqueado: los datos solo duran mientras la app esté abierta.</div>}
    </div>
-   <button onClick={doExport} style={btn(C.blue)}>⬇ Exportar respaldo (.json)</button>
-   <button onClick={()=>fileRef.current&&fileRef.current.click()} style={btn(C.teal)}>⬆ Importar respaldo</button>
+   <button onClick={doExport} style={btn(C.blue)}>Exportar respaldo (.json)</button>
+   <button onClick={()=>fileRef.current&&fileRef.current.click()} style={btn(C.teal)}>Importar respaldo</button>
    <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{display:"none"}}/>
-   <button onClick={doPersist} style={btn(persist?C.green:C.purple)}>{persist?"✓ Almacenamiento protegido":"🔒 Proteger almacenamiento"}</button>
-   <button onClick={doClear} style={btn(armed?C.red:C.dim)}>{armed?"Toca otra vez para BORRAR TODO":"🗑 Borrar todos los datos"}</button>
+   <button onClick={doPersist} style={btn(persist?C.green:C.purple)}>{persist?"Almacenamiento protegido":"Proteger almacenamiento"}</button>
+   <button onClick={doClear} style={btn(armed?C.red:C.dim)}>{armed?"Toca otra vez para borrar todo":"Borrar todos los datos"}</button>
    {msg&&<div style={{marginTop:8,fontSize:12,color:msg.ok?C.green:C.red,lineHeight:1.5}}>{msg.t}</div>}
   </div>
  );
@@ -787,13 +776,13 @@ function ShopTab(){
   }catch(e){setMsg({ok:false,t:"No se pudo generar el archivo: "+(e&&e.message||"error")});}
   setBusy(null);
  };
- const chip=on=>({flex:"0 0 auto",background:on?`${C.gold}25`:C.dim,border:`1.5px solid ${on?C.gold:C.border}`,color:on?C.goldL:C.muted,borderRadius:20,padding:"9px 14px",fontSize:12,fontWeight:700});
+ const chip=on=>({flex:1,minHeight:50,background:on?C.gold:"transparent",border:`3px solid ${on?C.gold:C.border}`,color:on?C.bg:C.text,borderRadius:25,fontFamily:"var(--display)",fontSize:19,fontWeight:800});
  const bdg=v=>({fontSize:11,fontWeight:700,borderRadius:4,padding:"2px 5px",color:v==="verificado"?C.green:v==="estimado"?C.orange:C.blue,border:`1px solid ${v==="verificado"?C.green:v==="estimado"?C.orange:C.blue}66`});
  return(
   <div className="fade" style={{padding:"14px"}}>
-   <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"14px",marginBottom:12}}>
+   <div style={{background:C.card,borderRadius:18,padding:"14px",marginBottom:12}}>
     <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:10}}>Lista de compras: elige los días</div>
-    <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+    <div style={{display:"flex",gap:5}}>
      {PLAN_DAYS.map((d,i)=><button key={d} onClick={()=>toggle(i)} aria-pressed={sel.includes(i)} style={chip(sel.includes(i))}>{d.slice(0,3)}</button>)}
     </div>
     <div style={{display:"flex",gap:14,marginTop:10}}>
@@ -805,11 +794,11 @@ function ShopTab(){
 
    {sel.length===0?<div style={{color:C.muted,fontSize:13,padding:"12px 4px"}}>Elige al menos un día.</div>:(<>
    <div style={{display:"flex",gap:8,marginBottom:12}}>
-    <div style={{flex:1,background:C.card,border:`1px solid ${C.gold}55`,borderRadius:12,padding:"12px"}}>
+    <div style={{flex:1,background:C.card,borderRadius:18,padding:"12px"}}>
      <div style={{fontSize:13,color:C.muted}}>Compra (paquetes)</div>
      <div style={{fontSize:36,color:C.goldL,fontWeight:800,fontFamily:"var(--display)",lineHeight:1.1}}>{fmtQ(R.totalBuy)}</div>
     </div>
-    <div style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px"}}>
+    <div style={{flex:1,background:C.card,borderRadius:18,padding:"12px"}}>
      <div style={{fontSize:13,color:C.muted}}>Lo que consumes</div>
      <div style={{fontSize:36,color:C.text,fontWeight:800,fontFamily:"var(--display)",lineHeight:1.1}}>{fmtQ(R.totalUse)}</div>
     </div>
@@ -823,11 +812,11 @@ function ShopTab(){
     <input type="checkbox" checked={supps} onChange={e=>setSupps(e.target.checked)} style={{width:20,height:20,accentColor:C.gold,WebkitAppearance:"checkbox",appearance:"auto"}}/>
     Incluir suplementos (proteína, creatina)
    </label>
-   <button disabled={!!busy} onClick={()=>go("xlsx")} style={{background:C.green,color:"#fff",borderRadius:10,padding:"13px",fontSize:13,fontWeight:700,width:"100%",marginBottom:8,opacity:busy?.6:1}}>{busy==="xlsx"?"Generando…":"⬇ Descargar Excel (.xlsx)"}</button>
-   <button disabled={!!busy} onClick={()=>go("pdf")} style={{background:C.red,color:"#fff",borderRadius:10,padding:"13px",fontSize:13,fontWeight:700,width:"100%",marginBottom:8,opacity:busy?.6:1}}>{busy==="pdf"?"Generando…":"⬇ Descargar PDF"}</button>
+   <button disabled={!!busy} onClick={()=>go("xlsx")} style={{background:C.green,color:"#fff",borderRadius:14,padding:"15px",fontSize:16,fontWeight:800,width:"100%",marginBottom:8,minHeight:52,opacity:busy?.6:1}}>{busy==="xlsx"?"Generando…":"Descargar Excel (.xlsx)"}</button>
+   <button disabled={!!busy} onClick={()=>go("pdf")} style={{background:C.red,color:"#fff",borderRadius:14,padding:"15px",fontSize:16,fontWeight:800,width:"100%",marginBottom:8,minHeight:52,opacity:busy?.6:1}}>{busy==="pdf"?"Generando…":"Descargar PDF"}</button>
    {msg&&<div style={{fontSize:12,color:msg.ok?C.green:C.red,marginBottom:8,lineHeight:1.5}}>{msg.ok?"✓ ":""}{msg.t}</div>}
 
-   <div style={{fontSize:11,color:C.muted,lineHeight:1.6,background:`${C.orange}12`,border:`1px solid ${C.orange}33`,borderRadius:10,padding:"10px 12px",margin:"6px 0 14px"}}>
+   <div style={{fontSize:13,color:C.muted,lineHeight:1.6,background:`${C.orange}16`,borderRadius:16,padding:"10px 12px",margin:"6px 0 14px"}}>
     Precios vistos en walmart.com.gt y latorre.com.gt (consulta al {GENERATED} o antes, ver fecha de cada producto). Pueden cambiar y diferir en tienda. {R.unverified>0&&<b style={{color:C.orange}}>{R.unverified} producto(s) sin precio visto en línea.</b>}
    </div>
 
@@ -835,18 +824,18 @@ function ShopTab(){
     <div key={cat} style={{marginBottom:14}}>
      <div style={{fontFamily:"var(--display)",fontSize:24,color:C.goldL,fontWeight:800,marginBottom:6}}>{cat}</div>
      {ls.map(l=>(
-      <div key={l.id} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 12px",marginBottom:5}}>
+      <div key={l.id} style={{background:C.card,borderRadius:16,padding:"10px 12px",marginBottom:5}}>
        <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
-        <div style={{fontSize:13,color:C.text,fontWeight:600}}>{l.nombre}</div>
-        <div style={{fontSize:13,color:C.goldL,fontFamily:"var(--ui-num)",fontWeight:700,flexShrink:0}}>{fmtQ(l.costBuy)}</div>
+        <div style={{fontSize:16,color:C.text,fontWeight:700}}>{l.nombre}</div>
+        <div style={{fontSize:26,color:C.goldL,fontFamily:"var(--display)",fontWeight:800,flexShrink:0,lineHeight:1}}>{fmtQ(l.costBuy)}</div>
        </div>
-       <div style={{fontSize:11,color:C.muted,marginTop:3,lineHeight:1.5}}>Necesitas {fmtQty(l.need,l.unit)} · comprar {l.packs} × {l.pres} ({fmtQ(l.price)})</div>
+       <div style={{fontSize:13,color:C.muted,marginTop:3,lineHeight:1.5}}>Necesitas {fmtQty(l.need,l.unit)} · comprar {l.packs} × {l.pres} ({fmtQ(l.price)})</div>
        <div style={{display:"flex",alignItems:"center",gap:8,marginTop:5,flexWrap:"wrap"}}>
         <span style={bdg(l.ver)}>{VER_LABEL[l.ver]}</span>
-        <span style={{fontSize:10,color:C.muted}}>{l.tienda} · {l.fecha}</span>
-        {l.url&&<a href={l.url} target="_blank" rel="noopener noreferrer" style={{fontSize:10,color:C.teal}}>ver en tienda ↗</a>}
+        <span style={{fontSize:12,color:C.muted}}>{l.tienda} · {l.fecha}</span>
+        {l.url&&<a href={l.url} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:C.teal,fontWeight:700}}>ver en tienda ↗</a>}
        </div>
-       {l.nota&&<div style={{fontSize:10,color:C.muted,marginTop:4,fontStyle:"italic"}}>{l.nota}</div>}
+       {l.nota&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>{l.nota}</div>}
       </div>
      ))}
     </div>
@@ -854,7 +843,7 @@ function ShopTab(){
 
    <div style={{fontFamily:"var(--display)",fontSize:26,color:C.goldL,fontWeight:800,margin:"22px 0 8px"}}>Comidas de los días elegidos</div>
    {detail.map(d=>(
-    <div key={d.name} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,marginBottom:6,overflow:"hidden"}}>
+    <div key={d.name} style={{background:C.card,borderRadius:16,marginBottom:6,overflow:"hidden"}}>
      <div onClick={()=>setOpen(o=>o===d.name?null:d.name)} style={{display:"flex",justifyContent:"space-between",padding:"11px 12px",cursor:"pointer"}}>
       <div style={{fontSize:13,color:C.text,fontWeight:700}}>{d.name} <span style={{fontSize:10,color:C.muted,fontWeight:400}}>· {d.kcal} kcal · {d.prot} g prot</span></div>
       <div style={{fontSize:11,color:C.muted}}>{open===d.name?"▲":"▼"}</div>
@@ -1041,82 +1030,79 @@ function App(){
 
    {/* NUTRITION */}
    {tab==="nutrition"&&(
-    <div key={`nutrition-${di}`} className="fade" style={{padding:"12px 14px"}}>
-     <div style={{background:`${day.carbType==="ALTO"?C.green:C.blue}15`,border:`1.5px solid ${day.carbType==="ALTO"?C.green:C.blue}55`,borderRadius:12,padding:"12px 14px",marginBottom:14}}>
-      <div style={{fontSize:17,color:day.carbType==="ALTO"?C.green:C.blue,fontWeight:900,letterSpacing:"2px"}}>CARBOS {day.carbType} — {day.dia.toUpperCase()}</div>
-      <div style={{display:"flex",gap:8,marginTop:10}}>
-       {[["PROTEÍNA",`${day.pro}g`,C.teal],["CARBOS",`${day.carbs}g`,C.blue],["GRASA",`${day.fat}g`,C.gold],["KCAL",`${day.kcal}`,C.goldL]].map(([l,v,c])=>(
-        <div key={l} style={{flex:1,background:C.dim,borderRadius:8,padding:"8px 4px",textAlign:"center"}}>
-         <div style={{fontFamily:"var(--ui-num)",fontSize:12,color:c,fontWeight:700}}>{v}</div>
-         <div style={{fontSize:8,color:C.muted,marginTop:2}}>{l}</div>
-        </div>
-       ))}
-      </div>
+    <div key={`nutrition-${di}`} className="fade" style={{padding:"16px"}}>
+     <h2 style={{fontFamily:"var(--display)",fontSize:36,fontWeight:800,lineHeight:1,color:C.text}}>{day.dia}: carbos {day.carbType.toLowerCase()}</h2>
+     <div style={{display:"flex",gap:8,margin:"14px 0 20px"}}>
+      {[["Proteína",`${day.pro} g`,C.teal],["Carbos",`${day.carbs} g`,C.blue],["Grasa",`${day.fat} g`,C.gold],["Energía",`${day.kcal}`,C.goldL]].map(([l,v,c])=>(
+       <div key={l} style={{flex:1,background:C.card,borderRadius:16,padding:"12px 4px",textAlign:"center"}}>
+        <div style={{fontFamily:"var(--display)",fontSize:28,color:c,fontWeight:800,lineHeight:1}}>{v}</div>
+        <div style={{fontSize:12,color:C.muted,marginTop:4}}>{l}</div>
+       </div>
+      ))}
      </div>
      {day.meals.map((m,i)=>(
       <MealCard key={`${di}-${i}`} m={m} dayId={di}/>
      ))}
-     <div style={{background:`${C.red}12`,border:`1px solid ${C.red}44`,borderRadius:10,padding:"12px 14px",marginTop:8}}>
-      <div style={{fontSize:13,color:C.red,fontWeight:700,marginBottom:6}}>🌙 ZERO CARB NOCTURNO — 7 DÍAS / 7</div>
-      <div style={{fontSize:12,color:C.muted,lineHeight:1.8}}>Sin arroz · sin tortilla · sin camote · sin pan · sin fruta. Insulina al mínimo = lipólisis nocturna 7-8 horas.</div>
-     </div>
+     <section style={{background:`${C.red}18`,borderRadius:18,padding:"16px",marginTop:14}}>
+      <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.red,lineHeight:1.05}}>Cena sin carbohidratos, los 7 días</h2>
+      <div style={{fontSize:14,color:C.text,lineHeight:1.65,marginTop:6}}>Sin arroz, tortilla, camote, pan ni fruta. Con la insulina al mínimo, el cuerpo quema grasa durante 7 u 8 horas de la noche.</div>
+     </section>
     </div>
    )}
 
    {/* WEEK */}
    {tab==="week"&&(
-    <div className="fade" style={{padding:"12px 14px"}}>
-     <div style={{fontSize:15,color:C.goldL,fontWeight:700,letterSpacing:"2px",marginBottom:4}}>SEMANA TIPO v5.0</div>
-     <div style={{fontSize:12,color:C.muted,marginBottom:14}}>4 gym · 2 LISS · 1 descanso · 3 días LOW carb · ~14,400 kcal/sem · HIIT solo tras Upper</div>
-     {WEEKLY.map((d,i)=>(
-      <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderLeft:`4px solid ${d.color}`,borderRadius:10,padding:"12px 14px",marginBottom:8}}>
-       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{display:"flex",alignItems:"center",gap:12}}>
-         <div style={{fontSize:18,color:d.color,fontWeight:900,minWidth:36}}>{d.d}</div>
-         <div>
-          <div style={{fontSize:13,color:C.text,fontWeight:600}}>{d.split}</div>
-          <div style={{display:"flex",gap:5,marginTop:4,flexWrap:"wrap"}}>
-           <span style={{fontSize:9,padding:"2px 7px",borderRadius:20,border:`1px solid ${d.carb==="ALTO"?C.green:d.carb==="BAJO"?C.orange:C.blue}55`,color:d.carb==="ALTO"?C.green:d.carb==="BAJO"?C.orange:C.blue,background:`${d.carb==="ALTO"?C.green:d.carb==="BAJO"?C.orange:C.blue}12`}}>CARBOS {d.carb}</span>
-           {d.tipo==="liss"&&<span style={{fontSize:9,padding:"2px 7px",borderRadius:20,border:`1px solid ${C.teal}55`,color:C.teal,background:`${C.teal}12`}}>L-CARNITINA 3G</span>}
-          </div>
-         </div>
-        </div>
-        <div style={{textAlign:"right"}}>
-         <div style={{fontFamily:"var(--ui-num)",fontSize:14,color:C.goldL,fontWeight:700}}>{d.k}</div>
-         <div style={{fontSize:10,color:C.muted}}>{d.h}</div>
+    <div className="fade" style={{padding:"16px"}}>
+     <h2 style={{fontFamily:"var(--display)",fontSize:40,fontWeight:800,lineHeight:1,color:C.text}}>Semana tipo</h2>
+     <div style={{fontSize:14,color:C.muted,margin:"6px 0 16px",lineHeight:1.55}}>4 días de gym, 2 de cardio suave y 1 de descanso. Tres días con pocos carbohidratos, unas 14,400 kcal por semana, y HIIT solo después de Upper.</div>
+     {WEEKLY.map((d,i)=>{
+      const cc=d.carb==="ALTO"?C.green:d.carb==="BAJO"?C.orange:C.blue;
+      return(
+      <div key={i} style={{display:"flex",alignItems:"center",gap:14,background:C.card,borderRadius:18,padding:"12px 16px 12px 12px",marginBottom:8}}>
+       <div style={{...plateCss(d.color,d.tipo==="gym",52),fontSize:22}}>{d.d.charAt(0)+d.d.slice(1).toLowerCase()}</div>
+       <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:16,color:C.text,fontWeight:700}}>{d.split.charAt(0)+d.split.slice(1).toLowerCase().replace(/liss/i,"cardio suave").replace(/\b([ab])$/,m=>m.toUpperCase())}</div>
+        <div style={{display:"flex",gap:6,marginTop:5,flexWrap:"wrap"}}>
+         <span style={{fontSize:12,padding:"2px 9px",borderRadius:20,color:cc,background:`${cc}20`,fontWeight:700}}>Carbos {d.carb.toLowerCase()}</span>
+         {d.tipo==="liss"&&<span style={{fontSize:12,padding:"2px 9px",borderRadius:20,color:C.teal,background:`${C.teal}20`,fontWeight:700}}>L-carnitina 3 g</span>}
         </div>
        </div>
-      </div>
-     ))}
+       <div style={{textAlign:"right",flexShrink:0}}>
+        <div style={{fontFamily:"var(--display)",fontSize:28,color:C.goldL,fontWeight:800,lineHeight:1}}>{d.k.toLocaleString("en-US")}</div>
+        <div style={{fontSize:12,color:C.muted}}>{d.h==="—"?"kcal":`kcal, ${d.h}`}</div>
+       </div>
+      </div>);
+     })}
 
-     <div style={{background:`${C.green}12`,border:`1px solid ${C.green}44`,borderRadius:10,padding:"12px 14px",marginTop:14}}>
-      <div style={{fontSize:13,color:C.green,fontWeight:700,marginBottom:10}}>📊 VOLUMEN SEMANAL v5.0</div>
+     <h2 style={{fontFamily:"var(--display)",fontSize:30,fontWeight:800,color:C.green,margin:"24px 0 8px"}}>Volumen semanal</h2>
+     <div style={{background:C.card,borderRadius:18,padding:"6px 16px"}}>
       {[
-       ["Pecho","10 sets · 2×/sem ✅ (lun + jue)"],["Espalda","12 sets · 2×/sem ✅ (agarre ancho/neutro)"],
-       ["Cuádriceps","13 sets · 1×/sem ⚠️ solo martes"],["Isquiotibiales","6 sets (+4 deadlift) · 2× ✅"],
-       ["Glúteo","4 directas + indirecto de squat/RDL ✅"],["Deltoide lateral","7 sets · 2×/sem ✅"],
-       ["Deltoide posterior","5 sets · 2×/sem ✅"],["Bíceps","5 sets (+3 rehab) · 2×/sem ✅"],
-       ["Tríceps","6 sets · 2×/sem ✅"],["Gemelos","10 sets · 5+5 ✅"],
-       ["Core","12 sets · antes 21 (sin redundancias)"],
-      ].map(([m,v])=>(
-       <div key={m} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderBottom:`1px solid ${C.border}`}}>
-        <span style={{fontSize:12,color:C.muted}}>{m}</span>
-        <span style={{fontSize:11,color:C.text,fontFamily:"var(--ui-num)"}}>{v}</span>
+       ["Pecho","10 sets, 2×/sem (lun y jue)"],["Espalda","12 sets, 2×/sem (agarre ancho y neutro)"],
+       ["Cuádriceps","13 sets, 1×/sem. Solo martes",1],["Isquiotibiales","6 sets (+4 de deadlift), 2×/sem"],
+       ["Glúteo","4 directas más el trabajo indirecto de squat y RDL"],["Deltoide lateral","7 sets, 2×/sem"],
+       ["Deltoide posterior","5 sets, 2×/sem"],["Bíceps","5 sets (+3 de rehab), 2×/sem"],
+       ["Tríceps","6 sets, 2×/sem"],["Gemelos","10 sets (5 + 5)"],
+       ["Core","12 sets, antes eran 21 (sin redundancias)"],
+      ].map(([m,v,w])=>(
+       <div key={m} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"10px 0",borderBottom:`1px solid ${C.border}`}}>
+        <span style={{width:10,height:10,borderRadius:"50%",background:w?C.orange:C.green,marginTop:6,flexShrink:0}} aria-label={w?"Atención":"Bien"}/>
+        <span style={{fontSize:14,color:C.text,fontWeight:700,width:116,flexShrink:0}}>{m}</span>
+        <span style={{fontSize:14,color:C.muted,lineHeight:1.45}}>{v}</span>
        </div>
       ))}
      </div>
 
-     <div style={{background:`${C.orange}12`,border:`1px solid ${C.orange}44`,borderRadius:10,padding:"12px 14px",marginTop:10}}>
-      <div style={{fontSize:13,color:C.orange,fontWeight:700,marginBottom:10}}>🎯 PROYECCIÓN v5.0 (desde 15 Oct)</div>
+     <h2 style={{fontFamily:"var(--display)",fontSize:30,fontWeight:800,color:C.orange,margin:"24px 0 8px"}}>Proyección desde el 15 de octubre</h2>
+     <div style={{background:C.card,borderRadius:18,padding:"6px 16px"}}>
       {[
-       ["15 Oct (hoy)","80.6 kg · 23.2% · abd 92 cm · músculo 58.8 kg"],
-       ["15 Nov","~79.5 kg · ≤21.5% · abd ≤89 cm · músculo ≥59.9 kg"],
-       ["15 Dic","~78 kg · ~20% · abd ~87 cm"],
-       ["Ene 2027","~76 kg · ~18% · abd ~84 cm ← META"],
+       ["15 Oct","80.6 kg, 23.2% de grasa, abdomen 92 cm, músculo 58.8 kg"],
+       ["15 Nov","~79.5 kg, ≤21.5%, abdomen ≤89 cm, músculo ≥59.9 kg"],
+       ["15 Dic","~78 kg, ~20%, abdomen ~87 cm"],
+       ["Ene 2027","~76 kg, ~18%, abdomen ~84 cm. Meta"],
       ].map(([f,v])=>(
-       <div key={f} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderBottom:`1px solid ${C.border}`}}>
-        <span style={{fontSize:11,color:C.muted,flexShrink:0}}>{f}</span>
-        <span style={{fontSize:10,color:C.text,fontFamily:"var(--ui-num)",textAlign:"right",maxWidth:"60%"}}>{v}</span>
+       <div key={f} style={{display:"flex",gap:14,alignItems:"baseline",padding:"10px 0",borderBottom:`1px solid ${C.border}`}}>
+        <span style={{fontFamily:"var(--display)",fontSize:22,fontWeight:800,color:C.goldL,width:84,flexShrink:0}}>{f}</span>
+        <span style={{fontSize:14,color:C.text,lineHeight:1.45}}>{v}</span>
        </div>
       ))}
      </div>
@@ -1125,15 +1111,22 @@ function App(){
 
    {/* STACK */}
    {tab==="stack"&&(
-    <div className="fade" style={{padding:"12px 14px"}}>
-     <div style={{fontSize:15,color:C.goldL,fontWeight:700,letterSpacing:"2px",marginBottom:14}}>STACK COMPLETO v4.0</div>
-     {STACK.map((s,i)=>(
-      <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"12px 14px",marginBottom:8}}>
-       <div style={{fontFamily:"var(--ui-num)",fontSize:9,color:C.gold,marginBottom:4}}>{s.t}</div>
-       <div style={{fontSize:13,color:C.text,fontWeight:700}}>{s.s}</div>
-       <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.6}}>{s.n}</div>
-      </div>
-     ))}
+    <div className="fade" style={{padding:"16px"}}>
+     <h2 style={{fontFamily:"var(--display)",fontSize:40,fontWeight:800,lineHeight:1,color:C.text}}>Stack del día</h2>
+     <div style={{fontSize:14,color:C.muted,margin:"6px 0 18px"}}>En el orden en que lo tomas, de la mañana a la noche.</div>
+     <div style={{position:"relative",paddingLeft:30}}>
+      <div style={{position:"absolute",left:9,top:8,bottom:8,width:4,background:C.border,borderRadius:2}}/>
+      {STACK.map((s,i)=>(
+       <div key={i} style={{position:"relative",marginBottom:12}}>
+        <div style={{position:"absolute",left:-30,top:14,width:22,height:22,borderRadius:"50%",border:`4px solid ${PLATE[i%4]}`,background:C.bg}}/>
+        <div style={{background:C.card,borderRadius:18,padding:"12px 16px"}}>
+         <div style={{fontSize:13,color:C.gold,fontWeight:800}}>{s.t}</div>
+         <div style={{fontSize:16,color:C.text,fontWeight:700,marginTop:3,lineHeight:1.3}}>{s.s}</div>
+         <div style={{fontSize:14,color:C.muted,marginTop:4,lineHeight:1.55}}>{s.n}</div>
+        </div>
+       </div>
+      ))}
+     </div>
     </div>
    )}
 
