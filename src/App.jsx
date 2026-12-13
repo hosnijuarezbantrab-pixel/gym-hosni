@@ -1,5 +1,6 @@
 
 import {useState,useEffect,useRef,useCallback,useMemo} from "react";
+import {PLAN_DAYS,CAT_ORDER,VER_LABEL,GENERATED,consolidate,mealDetail,fmtQ,fmtQty} from "./shop.js";
 import {weekKey,getSet,saveSet,removeSet,prevSet,weekDone,stats,exportJSON,importJSON,clearAll,askPersist,storageOk} from "./storage.js";
 
 const BASE=import.meta.env.BASE_URL;
@@ -744,6 +745,117 @@ function DataTab(){
  );
 }
 
+/* Compras: selección de días, lista consolidada con precios verificables y descarga Excel/PDF */
+function ShopTab(){
+ const [sel,setSel]=useState(()=>{try{const v=JSON.parse(localStorage.getItem("gym:ui:shopDays")||"null");if(Array.isArray(v)&&v.every(n=>Number.isInteger(n)&&n>=0&&n<7))return v;}catch{}return [0,1,2,3,4,5,6];});
+ const [meals,setMeals]=useState(true);
+ const [supps,setSupps]=useState(false);
+ const [open,setOpen]=useState(null);
+ const [busy,setBusy]=useState(null);
+ const [msg,setMsg]=useState(null);
+ useEffect(()=>{try{localStorage.setItem("gym:ui:shopDays",JSON.stringify(sel));}catch{}},[sel]);
+ const toggle=i=>setSel(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i].sort());
+ const R=useMemo(()=>consolidate(sel,supps),[sel,supps]);
+ const detail=useMemo(()=>mealDetail(sel,supps),[sel,supps]);
+ const go=async kind=>{
+  if(!sel.length||busy)return;
+  setBusy(kind);setMsg(null);
+  try{
+   const ex=await import("./exporters.js");
+   const out=kind==="xlsx"?await ex.buildXlsx(sel,meals,supps):await ex.buildPdf(sel,meals,supps);
+   const r=await ex.saveFile(out);
+   if(r!=="cancelado")setMsg({ok:true,t:`${out.name} ${r}`});
+  }catch(e){setMsg({ok:false,t:"No se pudo generar el archivo: "+(e&&e.message||"error")});}
+  setBusy(null);
+ };
+ const chip=on=>({flex:"0 0 auto",background:on?`${C.gold}25`:C.dim,border:`1.5px solid ${on?C.gold:C.border}`,color:on?C.goldL:C.muted,borderRadius:20,padding:"9px 14px",fontSize:12,fontWeight:700});
+ const bdg=v=>({fontSize:8,letterSpacing:".5px",fontWeight:700,borderRadius:4,padding:"2px 5px",color:v==="verificado"?C.green:v==="estimado"?C.orange:C.blue,border:`1px solid ${v==="verificado"?C.green:v==="estimado"?C.orange:C.blue}66`});
+ return(
+  <div className="fade" style={{padding:"14px"}}>
+   <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"14px",marginBottom:12}}>
+    <div style={{fontSize:9,color:C.gold,letterSpacing:"2px",fontWeight:700,marginBottom:8}}>🛒 LISTA DE COMPRAS · ELIGE LOS DÍAS</div>
+    <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+     {PLAN_DAYS.map((d,i)=><button key={d} onClick={()=>toggle(i)} aria-pressed={sel.includes(i)} style={chip(sel.includes(i))}>{d.slice(0,3)}</button>)}
+    </div>
+    <div style={{display:"flex",gap:14,marginTop:10}}>
+     <button onClick={()=>setSel([0,1,2,3,4,5,6])} style={{background:"none",color:C.teal,fontSize:12,padding:"4px 0"}}>Todos</button>
+     <button onClick={()=>setSel([0,1,2,3,4])} style={{background:"none",color:C.teal,fontSize:12,padding:"4px 0"}}>Lun–Vie</button>
+     <button onClick={()=>setSel([])} style={{background:"none",color:C.muted,fontSize:12,padding:"4px 0"}}>Ninguno</button>
+    </div>
+   </div>
+
+   {sel.length===0?<div style={{color:C.muted,fontSize:13,padding:"12px 4px"}}>Elige al menos un día.</div>:(<>
+   <div style={{display:"flex",gap:8,marginBottom:12}}>
+    <div style={{flex:1,background:C.card,border:`1px solid ${C.gold}55`,borderRadius:12,padding:"12px"}}>
+     <div style={{fontSize:9,color:C.muted,letterSpacing:"1px"}}>COMPRA (PAQUETES)</div>
+     <div style={{fontSize:22,color:C.goldL,fontWeight:800,fontFamily:"monospace"}}>{fmtQ(R.totalBuy)}</div>
+    </div>
+    <div style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px"}}>
+     <div style={{fontSize:9,color:C.muted,letterSpacing:"1px"}}>LO QUE CONSUMES</div>
+     <div style={{fontSize:22,color:C.text,fontWeight:800,fontFamily:"monospace"}}>{fmtQ(R.totalUse)}</div>
+    </div>
+   </div>
+
+   <label style={{display:"flex",alignItems:"center",gap:10,fontSize:13,color:C.text,marginBottom:10,cursor:"pointer"}}>
+    <input type="checkbox" checked={meals} onChange={e=>setMeals(e.target.checked)} style={{width:20,height:20,accentColor:C.gold,WebkitAppearance:"checkbox",appearance:"auto"}}/>
+    Incluir detalle por comida en el archivo
+   </label>
+   <label style={{display:"flex",alignItems:"center",gap:10,fontSize:13,color:C.text,marginBottom:10,cursor:"pointer"}}>
+    <input type="checkbox" checked={supps} onChange={e=>setSupps(e.target.checked)} style={{width:20,height:20,accentColor:C.gold,WebkitAppearance:"checkbox",appearance:"auto"}}/>
+    Incluir suplementos (proteína, creatina)
+   </label>
+   <button disabled={!!busy} onClick={()=>go("xlsx")} style={{background:C.green,color:"#fff",borderRadius:10,padding:"13px",fontSize:13,fontWeight:700,width:"100%",marginBottom:8,opacity:busy?.6:1}}>{busy==="xlsx"?"Generando…":"⬇ Descargar Excel (.xlsx)"}</button>
+   <button disabled={!!busy} onClick={()=>go("pdf")} style={{background:C.red,color:"#fff",borderRadius:10,padding:"13px",fontSize:13,fontWeight:700,width:"100%",marginBottom:8,opacity:busy?.6:1}}>{busy==="pdf"?"Generando…":"⬇ Descargar PDF"}</button>
+   {msg&&<div style={{fontSize:12,color:msg.ok?C.green:C.red,marginBottom:8,lineHeight:1.5}}>{msg.ok?"✓ ":""}{msg.t}</div>}
+
+   <div style={{fontSize:11,color:C.muted,lineHeight:1.6,background:`${C.orange}12`,border:`1px solid ${C.orange}33`,borderRadius:10,padding:"10px 12px",margin:"6px 0 14px"}}>
+    Precios vistos en walmart.com.gt y latorre.com.gt (consulta al {GENERATED} o antes, ver fecha de cada producto). Pueden cambiar y diferir en tienda. {R.unverified>0&&<b style={{color:C.orange}}>{R.unverified} producto(s) sin precio visto en línea.</b>}
+   </div>
+
+   {CAT_ORDER.map(cat=>{const ls=R.lines.filter(l=>l.cat===cat);if(!ls.length)return null;return(
+    <div key={cat} style={{marginBottom:14}}>
+     <div style={{fontSize:10,color:C.gold,letterSpacing:"1.5px",fontWeight:700,marginBottom:6}}>{cat.toUpperCase()}</div>
+     {ls.map(l=>(
+      <div key={l.id} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 12px",marginBottom:5}}>
+       <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
+        <div style={{fontSize:13,color:C.text,fontWeight:600}}>{l.nombre}</div>
+        <div style={{fontSize:13,color:C.goldL,fontFamily:"monospace",fontWeight:700,flexShrink:0}}>{fmtQ(l.costBuy)}</div>
+       </div>
+       <div style={{fontSize:11,color:C.muted,marginTop:3,lineHeight:1.5}}>Necesitas {fmtQty(l.need,l.unit)} · comprar {l.packs} × {l.pres} ({fmtQ(l.price)})</div>
+       <div style={{display:"flex",alignItems:"center",gap:8,marginTop:5,flexWrap:"wrap"}}>
+        <span style={bdg(l.ver)}>{VER_LABEL[l.ver].toUpperCase()}</span>
+        <span style={{fontSize:10,color:C.muted}}>{l.tienda} · {l.fecha}</span>
+        {l.url&&<a href={l.url} target="_blank" rel="noopener noreferrer" style={{fontSize:10,color:C.teal}}>ver en tienda ↗</a>}
+       </div>
+       {l.nota&&<div style={{fontSize:10,color:C.muted,marginTop:4,fontStyle:"italic"}}>{l.nota}</div>}
+      </div>
+     ))}
+    </div>
+   );})}
+
+   <div style={{fontSize:10,color:C.gold,letterSpacing:"1.5px",fontWeight:700,margin:"18px 0 6px"}}>COMIDAS DE LOS DÍAS ELEGIDOS</div>
+   {detail.map(d=>(
+    <div key={d.name} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,marginBottom:6,overflow:"hidden"}}>
+     <div onClick={()=>setOpen(o=>o===d.name?null:d.name)} style={{display:"flex",justifyContent:"space-between",padding:"11px 12px",cursor:"pointer"}}>
+      <div style={{fontSize:13,color:C.text,fontWeight:700}}>{d.name} <span style={{fontSize:10,color:C.muted,fontWeight:400}}>· {d.kcal} kcal · {d.prot} g prot</span></div>
+      <div style={{fontSize:11,color:C.muted}}>{open===d.name?"▲":"▼"}</div>
+     </div>
+     {open===d.name&&<div style={{padding:"0 12px 10px"}}>
+      {d.meals.map((m,mi)=>(
+       <div key={mi} style={{borderTop:`1px solid ${C.border}`,padding:"8px 0"}}>
+        <div style={{fontSize:12,color:C.goldL,fontWeight:600}}>{m.i} {m.t} · {m.n}</div>
+        <div style={{fontSize:10,color:C.muted,margin:"2px 0 4px"}}>{m.kcal} kcal · {m.prot} g prot · carbs {m.carb} · {fmtQ(m.cost)}</div>
+        {m.ings.map((g,gi)=><div key={gi} style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.text,lineHeight:1.6}}><span>{g.q} · {g.n}</span><span style={{color:C.muted,fontFamily:"monospace"}}>{fmtQ(g.cost)}</span></div>)}
+       </div>
+      ))}
+     </div>}
+    </div>
+   ))}
+   </>)}
+  </div>
+ );
+}
+
 function App(){
  const [di,setDi]=useState(0);
  const [showAlert,setShowAlert]=useState(true);
@@ -854,7 +966,7 @@ function App(){
    {/* ── BOTTOM NAV — touch-action:none: los taps en la nav no activan el swipe ── */}
    <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:"rgba(6,8,13,0.97)",borderTop:`1px solid ${C.border}`,display:"flex",touchAction:"none"}}
     onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
-    {[["train","🏋️","ENTRENO"],["nutrition","🍽️","NUTRICIÓN"],["week","📅","SEMANA"],["stack","💊","STACK"],["data","💾","DATOS"]].map(([id,ico,label])=>(
+    {[["train","🏋️","ENTRENO"],["nutrition","🍽️","NUTRICIÓN"],["week","📅","SEMANA"],["stack","💊","STACK"],["shop","🛒","COMPRAS"],["data","💾","DATOS"]].map(([id,ico,label])=>(
      <div key={id} onClick={()=>setTab(id)} style={{flex:1,padding:"10px 4px 12px",textAlign:"center",cursor:"pointer"}}>
       <div style={{fontSize:20,marginBottom:2,transform:tab===id?"scale(1.15)":"scale(1)",transition:"transform .2s"}}>{ico}</div>
       <div style={{fontSize:9,letterSpacing:".5px",color:tab===id?day.color:C.muted,fontWeight:tab===id?700:400}}>{label}</div>
@@ -867,6 +979,7 @@ function App(){
    <div id="content-scroll" style={{paddingBottom:80,touchAction:"pan-y",overscrollBehavior:"contain"}}>
 
    {tab==="data"&&<DataTab/>}
+   {tab==="shop"&&<ShopTab/>}
 
    {/* TRAINING */}
    {tab==="train"&&(
