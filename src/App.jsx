@@ -4,10 +4,43 @@ import {PLAN_DAYS,CAT_ORDER,VER_LABEL,GENERATED,consolidate,mealDetail,fmtQ,fmtQ
 import {weekKey,getSet,saveSet,removeSet,prevSet,weekDone,stats,exportJSON,importJSON,clearAll,askPersist,storageOk} from "./storage.js";
 
 const BASE=import.meta.env.BASE_URL;
-const C={bg:"#06080D",panel:"#0D1118",card:"#121920",border:"#1E2D3D",
-  gold:"#D4963F",goldL:"#F0C070",green:"#28B060",red:"#D04040",
-  blue:"#3070C0",orange:"#C87828",purple:"#7040B8",teal:"#208890",
-  text:"#D8D0BC",muted:"#4A5A6E",dim:"#1A2230"};
+const C={bg:"#141B18",panel:"#1A2420",card:"#202C28",border:"#31423B",
+  gold:"#F0C230",goldL:"#F7D766",green:"#3FAE6B",red:"#E0553F",
+  blue:"#4C8BE8",orange:"#E88A3A",purple:"#9A7BD8",teal:"#3DB5A8",
+  text:"#ECE8DC",muted:"#93A59C",dim:"#18221E"};
+/* Color de disco olímpico por día: rojo 25, azul 20, amarillo 15, verde 10 */
+const PLATE=[C.red,C.blue,C.gold,C.green];
+const dn=t=>t.split(" ").map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(" ");
+const tc=t=>t.charAt(0)+t.slice(1).toLowerCase().replace(/hiit/g,"HIIT").replace(/\bcore\b/g,"core");
+const ICONS={
+ train:<><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></>,
+ nutrition:<><path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 21V3c-2.5 1.2-4 4-4 8h4"/></>,
+ week:<><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></>,
+ stack:<><path d="M10.5 20.5a4.95 4.95 0 0 1-7-7l9-9a4.95 4.95 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/></>,
+ shop:<><path d="M4 8h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></>,
+ data:<><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></>,
+};
+function Icon({id}){return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[id]}</svg>;}
+const TABS=[["train","Entreno"],["nutrition","Nutrición"],["week","Semana"],["stack","Stack"],["shop","Compras"],["data","Datos"]];
+
+/* Barra olímpica: cada ejercicio terminado carga un disco (centro hacia afuera, alternando lados) */
+function Barbell({plates,color}){
+ const n=plates.length,cx=160,W=9,G=3;
+ const hs=[54,48,42,36,30,26,22,20];
+ return(
+  <svg viewBox="0 0 320 60" width="100%" height="60" role="img" aria-label={`${plates.filter(x=>x===2).length} de ${n} ejercicios completos`} style={{display:"block",marginTop:14}}>
+   <rect x="6" y="27" width="308" height="6" rx="3" fill={C.border}/>
+   <rect x="6" y="24" width="30" height="12" rx="3" fill={C.border}/><rect x="284" y="24" width="30" height="12" rx="3" fill={C.border}/>
+   <rect x={cx-12} y="22" width="24" height="16" rx="3" fill={C.border}/>
+   {plates.map((st,k)=>{
+    const side=k%2===0?-1:1,pos=Math.floor(k/2),h=hs[Math.min(pos,hs.length-1)];
+    const x=side<0?cx-16-(pos+1)*(W+G)+G:cx+16+pos*(W+G);
+    return <rect key={k} x={x} y={30-h/2} width={W} height={h} rx="2.5" fill={st===2?color:st===1?`${color}55`:"none"} stroke={st===0?C.border:color} strokeWidth={st===0?1.5:1.5}/>;
+   })}
+  </svg>
+ );
+}
+const plateCss=(col,filled,size=40)=>({width:size,height:size,borderRadius:"50%",background:filled?col:"transparent",border:`4px solid ${col}`,color:filled?C.bg:col,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--display)",fontSize:size*0.5,fontWeight:800,flexShrink:0,lineHeight:1});
 
 /* ── IMAGES — 34/34 verified 200 OK ── */
 const I={
@@ -380,12 +413,12 @@ function FloatTimer({info,onSkip}){
  const isWork=phase==="work";
  const col=isWork?C.green:timeLeft<=10?C.red:C.teal;
  return(
-  <div style={{position:"fixed",left:12,right:12,bottom:76,zIndex:100,background:"rgba(6,8,13,0.96)",border:`1.5px solid ${col}`,borderRadius:14,padding:"12px 16px",boxShadow:`0 0 20px ${col}44`,touchAction:"none"}}
+  <div style={{position:"fixed",left:12,right:12,bottom:76,zIndex:100,background:"rgba(20,27,24,0.97)",border:`1.5px solid ${col}`,borderRadius:14,padding:"12px 16px",boxShadow:`0 0 20px ${col}44`,touchAction:"none"}}
    onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
    <div style={{display:"flex",alignItems:"center",gap:12}}>
     <div style={{textAlign:"center",minWidth:56}}>
-     <div style={{fontFamily:"monospace",fontSize:30,color:col,fontWeight:700,lineHeight:1}}>{fmt(timeLeft)}</div>
-     <div style={{fontSize:9,color:C.muted,marginTop:2,letterSpacing:"1px"}}>{isWork?"TRABAJO":"DESCANSO"}</div>
+     <div style={{fontFamily:"var(--display)",fontSize:40,color:col,fontWeight:800,lineHeight:1}}>{fmt(timeLeft)}</div>
+     <div style={{fontSize:9,color:C.muted,marginTop:2,letterSpacing:"1px"}}>{isWork?"Trabajo":"Descanso"}</div>
     </div>
     <div style={{flex:1,minWidth:0}}>
      <div style={{fontSize:11,color:C.text,marginBottom:4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{exName} · Set {setNum}</div>
@@ -393,7 +426,7 @@ function FloatTimer({info,onSkip}){
       <div style={{width:`${pct}%`,height:"100%",background:col,borderRadius:2,transition:"width 1s linear"}}/>
      </div>
     </div>
-    {!isWork&&<button onClick={onSkip} style={{background:C.dim,border:`1px solid ${col}`,color:col,borderRadius:8,padding:"8px 12px",fontSize:11,flexShrink:0}}>SALTAR</button>}
+    {!isWork&&<button onClick={onSkip} style={{background:C.dim,border:`1px solid ${col}`,color:col,borderRadius:8,padding:"11px 14px",fontSize:13,fontWeight:700,flexShrink:0}}>Saltar</button>}
    </div>
   </div>
  );
@@ -405,19 +438,19 @@ function TimerWidget({label,timeLeft,total,color,action}){
  const col=timeLeft<=10?C.red:color;
  return(
   <div style={{background:`${col}12`,border:`1px solid ${col}44`,borderRadius:10,padding:14,marginTop:8,textAlign:"center"}}>
-   <div style={{fontSize:9,color:col,letterSpacing:"2px",marginBottom:4}}>{label}</div>
-   <div style={{fontSize:42,color:col,fontFamily:"monospace",fontWeight:700,lineHeight:1}}>{fmt(timeLeft)}</div>
+   <div style={{fontSize:14,color:col,fontWeight:700,marginBottom:2}}>{label}</div>
+   <div style={{fontSize:64,color:col,fontFamily:"var(--display)",fontWeight:800,lineHeight:1}}>{fmt(timeLeft)}</div>
    <div style={{height:5,background:C.dim,borderRadius:3,margin:"8px 0 4px",overflow:"hidden"}}>
     <div style={{width:`${pct}%`,height:"100%",background:col,borderRadius:3,transition:"width 1s linear"}}/>
    </div>
    <div style={{fontSize:9,color:C.muted,marginBottom:action?10:0}}>{Math.round(pct)}%</div>
-   {action&&<button onClick={action.fn} style={{background:C.dim,border:`1px solid ${col}`,color:col,borderRadius:7,padding:"8px 16px",fontSize:11}}>{action.label}</button>}
+   {action&&<button onClick={action.fn} style={{background:C.dim,border:`1px solid ${col}`,color:col,borderRadius:7,padding:"12px 20px",fontSize:14,fontWeight:700}}>{action.label}</button>}
   </div>
  );
 }
 
 /* Set row */
-function SetRow({s,si,total,done,onDone,onUndo,prev,exName,onTU}){
+function SetRow({s,si,total,done,onDone,onUndo,prev,exName,onTU,pc}){
  const [ph,setPh]=useState("idle");
  const [tL,setTL]=useState(0);
  const [tT,setTT]=useState(0);
@@ -452,33 +485,36 @@ function SetRow({s,si,total,done,onDone,onUndo,prev,exName,onTU}){
 
  if(done){
   return(
-   <div className="pop" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:`${C.green}12`,border:`1px solid ${C.green}44`,borderRadius:10,marginBottom:5}}>
-    <div style={{width:26,height:26,borderRadius:"50%",background:C.green,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:14,flexShrink:0}}>✓</div>
-    <div style={{flex:1}}><div style={{fontSize:12,color:C.green,fontWeight:600}}>Set {si+1}/{total} — {s.reps}</div><div style={{fontSize:10,color:C.muted}}>{s.load}</div></div>
-    <div style={{fontFamily:"monospace",fontSize:12,color:C.goldL}}>{done.kg??"—"}<span style={{fontSize:9,color:C.muted}}>kg</span>{done.reps!=null&&<span style={{fontSize:11,color:C.text}}> ×{done.reps}</span>}</div>
-    <button onClick={onUndo} aria-label="Deshacer set" style={{background:C.dim,color:C.muted,borderRadius:8,width:30,height:30,fontSize:14,flexShrink:0}}>↺</button>
+   <div className="pop" style={{display:"flex",alignItems:"center",gap:12,padding:"6px 0",marginBottom:2}}>
+    <div style={plateCss(pc,true)}>{si+1}</div>
+    <div style={{flex:1,minWidth:0}}>
+     <div style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.text,lineHeight:1}}>{done.kg??"–"}<span style={{fontSize:14,color:C.muted,fontWeight:600}}> kg × </span>{done.reps??"–"}</div>
+     <div style={{fontSize:12,color:C.muted,marginTop:2}}>{s.reps}, {s.load}</div>
+    </div>
+    <button onClick={onUndo} aria-label={`Deshacer serie ${si+1}`} style={{background:C.dim,color:C.muted,borderRadius:12,width:44,height:44,fontSize:18,flexShrink:0}}>↺</button>
    </div>
   );
  }
-
+ const inp={height:48,background:C.dim,border:`2px solid ${C.border}`,borderRadius:12,color:C.text,textAlign:"center",fontFamily:"var(--display)",fontSize:24,fontWeight:700};
  return(
-  <div style={{marginBottom:5}}>
-   <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px",background:ph!=="idle"?`${C.blue}18`:C.card,border:`1px solid ${ph!=="idle"?C.blue+"66":C.border}`,borderRadius:10}}>
-    <div style={{width:26,height:26,borderRadius:"50%",border:`2px solid ${ph!=="idle"?C.blue:C.border}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,color:C.muted,fontFamily:"monospace",flexShrink:0}}>{si+1}</div>
-    <div style={{flex:1}}>
-     <div style={{fontSize:13,color:C.text,fontWeight:500}}>{s.reps} · {s.tempo}</div>
-     <div style={{fontSize:10,color:C.muted,marginTop:1}}>{s.load}{s.note?" · "+s.note:""}</div>
-     {prev&&<div style={{fontSize:10,color:C.teal,marginTop:2}}>↩ {prev.wk.slice(5)}: {prev.kg??"—"}kg × {prev.reps??"—"}</div>}
+  <div style={{marginBottom:6,background:ph!=="idle"?`${pc}18`:"transparent",borderRadius:16,padding:"8px 0"}}>
+   <div style={{display:"flex",alignItems:"center",gap:12}}>
+    <div style={plateCss(pc,false)}>{si+1}</div>
+    <div style={{flex:1,minWidth:0}}>
+     <div style={{fontSize:16,color:C.text,fontWeight:700}}>{s.reps}<span style={{color:C.muted,fontWeight:500}}>, {s.tempo}</span></div>
+     <div style={{fontSize:12,color:C.muted,marginTop:1,lineHeight:1.4}}>{s.load}{s.note?", "+s.note:""}</div>
     </div>
-    <input type="number" inputMode="decimal" min="0" max="1000" placeholder={prev&&prev.kg!=null?String(prev.kg):"kg"} value={kg} onChange={e=>setKg(e.target.value)}
-     style={{width:50,background:C.dim,border:`1px solid ${C.border}`,borderRadius:7,padding:"6px",fontSize:12,color:C.goldL,textAlign:"center",fontFamily:"monospace"}}/>
-    <input type="number" inputMode="numeric" min="0" max="1000" placeholder={prev&&prev.reps!=null?String(prev.reps):"rep"} value={rp} onChange={e=>setRp(e.target.value)}
-     style={{width:42,background:C.dim,border:`1px solid ${C.border}`,borderRadius:7,padding:"6px",fontSize:12,color:C.goldL,textAlign:"center",fontFamily:"monospace"}}/>
-    <div style={{fontSize:9,color:C.muted,fontFamily:"monospace",minWidth:30,textAlign:"right"}}>~{fmt(work)}</div>
-    {ph==="idle"&&<button onClick={go} style={{background:C.blue,color:"#fff",borderRadius:9,padding:"10px 14px",fontSize:14,fontWeight:700,flexShrink:0}}>▶</button>}
    </div>
-   {ph==="work"&&<TimerWidget label="⚡ EN TRABAJO" timeLeft={tL} total={tT} color={C.green} action={{fn:()=>{clr();beep(660,.1);setPh("rest");onTU&&onTU({phase:"rest",timeLeft:rest,total:rest,exName,setNum:si+1});cd(rest,()=>{beep(880,.2);vib([400]);fin();});},label:"✓ COMPLETÉ — DESCANSAR"}}/>}
-   {ph==="rest"&&<TimerWidget label="💤 DESCANSO" timeLeft={tL} total={tT} color={tL>rest*0.3?C.teal:C.red} action={{fn:skip,label:"SALTAR →"}}/>}
+   <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,paddingLeft:52}}>
+    <input aria-label={`Kilos serie ${si+1}`} type="number" inputMode="decimal" min="0" max="1000" placeholder={prev&&prev.kg!=null?String(prev.kg):"kg"} value={kg} onChange={e=>setKg(e.target.value)} style={{...inp,width:76}}/>
+    <span style={{color:C.muted,fontSize:18}}>×</span>
+    <input aria-label={`Repeticiones serie ${si+1}`} type="number" inputMode="numeric" min="0" max="1000" placeholder={prev&&prev.reps!=null?String(prev.reps):"rep"} value={rp} onChange={e=>setRp(e.target.value)} style={{...inp,width:64}}/>
+    <div style={{flex:1}}/>
+    {ph==="idle"&&<button onClick={go} aria-label={`Iniciar serie ${si+1}`} style={{background:pc,color:C.bg,borderRadius:14,width:56,height:48,fontSize:20,fontWeight:800,flexShrink:0}}>▶</button>}
+   </div>
+   {prev&&<div style={{fontSize:12,color:C.teal,marginTop:6,paddingLeft:52}}>Semana {prev.wk.slice(6)}: {prev.kg??"–"} kg × {prev.reps??"–"}</div>}
+   {ph==="work"&&<TimerWidget label="En trabajo"  timeLeft={tL} total={tT} color={C.green} action={{fn:()=>{clr();beep(660,.1);setPh("rest");onTU&&onTU({phase:"rest",timeLeft:rest,total:rest,exName,setNum:si+1});cd(rest,()=>{beep(880,.2);vib([400]);fin();});},label:"Listo, descansar"}}/>}
+   {ph==="rest"&&<TimerWidget label="Descanso" timeLeft={tL} total={tT} color={tL>rest*0.3?C.teal:C.red} action={{fn:skip,label:"Saltar descanso"}}/>}
   </div>
  );
 }
@@ -511,42 +547,28 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
  },[xk,di,onSetUndo]);
 
  const cleanName=ex.name.replace(" ★","").trim();
+ const pc=PLATE[di]||C.gold;
 
  return(
-  <div style={{borderRadius:12,marginBottom:8,border:`1.5px solid ${allDone?C.green+"88":ex.anchor?C.gold+"66":C.border}`,background:allDone?`${C.green}08`:ex.anchor?`${C.gold}06`:C.card,overflow:"hidden",boxShadow:ex.anchor?`0 2px 12px ${C.gold}18`:"none"}}>
-
-   {/* HEADER — thumbnail always visible */}
-   <div style={{display:"flex",alignItems:"center",gap:10,padding:"12px 14px",cursor:"pointer",minHeight:74}} onClick={()=>setOpen(o=>!o)}>
-
-    {/* Thumbnail — tap opens modal */}
-    <div style={{width:64,height:54,borderRadius:8,overflow:"hidden",flexShrink:0,border:`1px solid ${C.border}`,position:"relative",cursor:"zoom-in"}}
+  <div style={{borderRadius:18,marginBottom:10,background:C.card,overflow:"hidden",position:"relative"}}>
+   <div style={{position:"absolute",left:0,top:0,bottom:0,width:6,background:allDone||dc>0?pc:`${pc}55`}}/>
+   <div role="button" tabIndex={0} aria-expanded={open} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setOpen(o=>!o);}}} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px 12px 20px",cursor:"pointer",minHeight:84}} onClick={()=>setOpen(o=>!o)}>
+    <div style={{width:68,height:58,borderRadius:12,overflow:"hidden",flexShrink:0,position:"relative",cursor:"zoom-in"}}
      onClick={e=>{e.stopPropagation();if(ex.img)onPreview({src:ex.img,alt:cleanName});}}>
-     <ExImg src={ex.img} alt={cleanName} style={{width:"100%",height:"100%",borderRadius:8}}/>
-     {ex.img&&<div style={{position:"absolute",inset:0,background:"rgba(0,0,0,0.25)",display:"flex",alignItems:"center",justifyContent:"center",borderRadius:8}}>
-      <span style={{fontSize:14}}>🔍</span>
-     </div>}
+     <ExImg src={ex.img} alt={cleanName} style={{width:"100%",height:"100%",borderRadius:12}}/>
     </div>
-
     <div style={{flex:1,minWidth:0}}>
-     <div style={{fontSize:13,color:ex.anchor?C.goldL:C.text,fontWeight:700,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{cleanName}</div>
-     <div style={{fontSize:11,color:C.muted,marginTop:2}}>{ex.muscle} · {total} sets</div>
-     {dc>0&&<div style={{height:3,background:C.border,borderRadius:2,marginTop:5,overflow:"hidden"}}>
-      <div style={{width:`${pct}%`,height:"100%",background:allDone?C.green:C.blue,transition:"width .4s",borderRadius:2}}/>
-     </div>}
+     <div style={{fontSize:16,color:C.text,fontWeight:700,lineHeight:1.25}}>{cleanName}</div>
+     <div style={{fontSize:13,color:C.muted,marginTop:3}}>{ex.muscle}, {total} series{ex.anchor&&<span style={{marginLeft:8,fontSize:11,color:C.bg,background:C.gold,borderRadius:6,padding:"2px 7px",fontWeight:800}}>Ancla</span>}</div>
     </div>
-
-    <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
-     {ex.anchor&&<span style={{fontSize:8,color:C.gold,border:`1px solid ${C.gold}66`,borderRadius:4,padding:"2px 6px",fontWeight:700}}>ANCLA</span>}
-     <div style={{width:30,height:30,borderRadius:"50%",border:`2px solid ${allDone?C.green:dc>0?C.blue:C.border}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:allDone?C.green:dc>0?C.blue:C.muted,fontFamily:"monospace",background:allDone?`${C.green}22`:"transparent"}}>
-      {allDone?"✓":`${dc}/${total}`}
-     </div>
-     <span style={{fontSize:11,color:C.muted}}>{open?"▲":"▼"}</span>
+    <div style={{width:48,height:48,borderRadius:"50%",flexShrink:0,display:"grid",placeItems:"center",background:allDone?pc:`conic-gradient(${pc} ${pct*3.6}deg, ${C.border} 0)`}}>
+     <div style={{width:38,height:38,borderRadius:"50%",background:allDone?pc:C.card,color:allDone?C.bg:C.text,display:"grid",placeItems:"center",fontFamily:"var(--display)",fontSize:allDone?22:17,fontWeight:800}}>{allDone?"✓":`${dc}/${total}`}</div>
     </div>
    </div>
 
    {/* EXPANDED */}
    {open&&(
-    <div style={{padding:"0 14px 14px",borderTop:`1px solid ${C.border}`}}>
+    <div style={{padding:"4px 14px 14px 20px"}}>
 
      {/* Full image — tap for modal */}
      {ex.img&&(
@@ -561,14 +583,14 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
 
      {/* Cue */}
      <div style={{background:`${C.gold}10`,borderLeft:`2px solid ${C.gold}`,padding:"9px 12px",borderRadius:"0 8px 8px 0",marginBottom:12}}>
-      <div style={{fontSize:9,color:C.gold,letterSpacing:"1.5px",marginBottom:4,fontWeight:700}}>💡 CUE TÉCNICO</div>
+      <div style={{fontSize:13,color:C.gold,marginBottom:4,fontWeight:700}}>Cue técnico</div>
       <div style={{fontSize:13,color:C.text,lineHeight:1.7,fontStyle:"italic"}}>{ex.note}</div>
      </div>
 
      {/* Variantes */}
      {ex.v&&ex.v.length>0&&(
       <div style={{marginBottom:12}}>
-       <div style={{fontSize:9,color:C.teal,letterSpacing:"1.5px",fontWeight:700,marginBottom:8}}>🔄 VARIANTES — MISMO MÚSCULO, OTRO EQUIPO</div>
+       <div style={{fontSize:13,color:C.teal,fontWeight:700,marginBottom:8}}>Variantes: mismo músculo, otro equipo</div>
        {ex.v.map((vr,vi)=>(
         <div key={vi} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 10px",background:C.dim,borderRadius:9,marginBottom:5,cursor:"zoom-in",border:`1px solid ${C.border}`}}
          onClick={()=>onPreview({src:vr.img,alt:vr.n})}>
@@ -587,13 +609,10 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
       </div>
      )}
      {/* Sets */}
-     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,paddingBottom:6,borderBottom:`1px solid ${C.border}`}}>
-      <span style={{fontSize:10,color:C.muted,letterSpacing:"1px"}}>SERIES · TAP ▶ PARA CRONÓMETRO</span>
-      <span style={{fontSize:10,color:C.muted}}>← kg usado</span>
-     </div>
+     <div style={{fontSize:13,color:C.muted,margin:"4px 0 8px"}}>Anota kilos y repeticiones. ▶ inicia el cronómetro.</div>
      {ex.sets.map((set,si)=>(
       <SetRow key={`${xk}-${si}-${si in done?1:0}`} s={set} si={si} total={total} done={si in done?done[si]:false} prev={prevs[si]||null}
-       onDone={(kg,rp)=>mark(si,kg,rp)} onUndo={()=>undo(si)} exName={cleanName} onTU={onTU}/>
+       onDone={(kg,rp)=>mark(si,kg,rp)} onUndo={()=>undo(si)} exName={cleanName} onTU={onTU} pc={pc}/>
      ))}
     </div>
    )}
@@ -615,14 +634,14 @@ function MealCard({m,dayId}){
    {/* Header */}
    <div onClick={()=>opts&&setOpen(o=>!o)} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10,padding:"12px 14px",cursor:opts?"pointer":"default"}}>
     <div style={{flex:1,minWidth:0}}>
-     <div style={{fontFamily:"monospace",fontSize:10,color:C.muted,marginBottom:3}}>{m.t}</div>
+     <div style={{fontFamily:"var(--ui-num)",fontSize:10,color:C.muted,marginBottom:3}}>{m.t}</div>
      <div style={{fontSize:14,color:C.text,fontWeight:700}}>{m.n}</div>
      <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.5}}>{m.d}</div>
      {opts&&<div style={{display:"flex",alignItems:"center",gap:5,marginTop:6}}>
       <span style={{fontSize:9,color:bc,border:`1px solid ${bc}66`,borderRadius:20,padding:"2px 8px",fontWeight:700}}>{open?`▲ cerrar`:`📖 ${opts.length} recetas disponibles`}</span>
      </div>}
     </div>
-    <div style={{fontFamily:"monospace",fontSize:16,color:C.goldL,flexShrink:0,fontWeight:700}}>{m.k}<span style={{fontSize:10,color:C.muted}}>cal</span></div>
+    <div style={{fontFamily:"var(--ui-num)",fontSize:16,color:C.goldL,flexShrink:0,fontWeight:700}}>{m.k}<span style={{fontSize:10,color:C.muted}}>cal</span></div>
    </div>
 
    {/* Recipes expanded */}
@@ -649,7 +668,7 @@ function MealCard({m,dayId}){
         <div style={{fontSize:13,color:C.text,fontWeight:700,marginBottom:3}}>{recipe.n}</div>
         <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
          <span style={{fontSize:11,color:C.muted}}>⏱ {recipe.t}</span>
-         <span style={{fontSize:11,color:C.goldL,fontWeight:700,fontFamily:"monospace"}}>Total: Q{recipe.cq}</span>
+         <span style={{fontSize:11,color:C.goldL,fontWeight:700,fontFamily:"var(--ui-num)"}}>Total: Q{recipe.cq}</span>
         </div>
        </div>
       </div>
@@ -661,17 +680,17 @@ function MealCard({m,dayId}){
       {recipe.is.map((ing,ii)=>(
        <div key={ii} style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",padding:"5px 0",borderBottom:ii<recipe.is.length-1?`1px solid ${C.border}`:"none",gap:8}}>
         <div style={{display:"flex",gap:8,flex:1,minWidth:0}}>
-         <div style={{fontFamily:"monospace",fontSize:11,color:bc,minWidth:50,flexShrink:0,fontWeight:600}}>{ing.q}</div>
+         <div style={{fontFamily:"var(--ui-num)",fontSize:11,color:bc,minWidth:50,flexShrink:0,fontWeight:600}}>{ing.q}</div>
          <div style={{fontSize:11,color:C.text,flex:1,minWidth:0}}>{ing.i}</div>
         </div>
         <div style={{flexShrink:0,textAlign:"right"}}>
-         <div style={{fontFamily:"monospace",fontSize:11,color:C.goldL,fontWeight:700}}>{ing.p>0?"Q"+ing.p.toFixed(2):"—"}</div>
+         <div style={{fontFamily:"var(--ui-num)",fontSize:11,color:C.goldL,fontWeight:700}}>{ing.p>0?"Q"+ing.p.toFixed(2):"—"}</div>
          <div style={{fontSize:9,color:C.muted}}>{ing.r}</div>
         </div>
        </div>
       ))}
       <div style={{display:"flex",justifyContent:"flex-end",marginTop:8,paddingTop:8,borderTop:`1px solid ${C.border}`}}>
-       <div style={{fontFamily:"monospace",fontSize:13,color:C.goldL,fontWeight:700}}>Total: Q{recipe.cq} · {recipe.t}</div>
+       <div style={{fontFamily:"var(--ui-num)",fontSize:13,color:C.goldL,fontWeight:700}}>Total: Q{recipe.cq} · {recipe.t}</div>
       </div>
      </div>
 
@@ -730,7 +749,7 @@ function DataTab(){
  return(
   <div className="fade" style={{padding:"14px"}}>
    <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"14px",marginBottom:12}}>
-    <div style={{fontSize:9,color:C.gold,letterSpacing:"2px",fontWeight:700,marginBottom:8}}>💾 TUS DATOS (SOLO EN ESTE DISPOSITIVO)</div>
+    <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:8}}>Tus datos viven solo en este dispositivo</div>
     <div style={{fontSize:13,color:C.text,lineHeight:1.7}}>{st.sets} sets guardados · {st.weeks} semana(s)<br/>Semana actual: {weekKey()}</div>
     <div style={{fontSize:11,color:C.muted,marginTop:6,lineHeight:1.5}}>Safari y la app instalada guardan datos por separado, y el sistema puede borrarlos si no usas la app. Exporta un respaldo cada semana.</div>
     {!storageOk()&&<div style={{fontSize:11,color:C.red,marginTop:6}}>⚠ El almacenamiento está bloqueado: los datos solo duran mientras la app esté abierta.</div>}
@@ -769,11 +788,11 @@ function ShopTab(){
   setBusy(null);
  };
  const chip=on=>({flex:"0 0 auto",background:on?`${C.gold}25`:C.dim,border:`1.5px solid ${on?C.gold:C.border}`,color:on?C.goldL:C.muted,borderRadius:20,padding:"9px 14px",fontSize:12,fontWeight:700});
- const bdg=v=>({fontSize:8,letterSpacing:".5px",fontWeight:700,borderRadius:4,padding:"2px 5px",color:v==="verificado"?C.green:v==="estimado"?C.orange:C.blue,border:`1px solid ${v==="verificado"?C.green:v==="estimado"?C.orange:C.blue}66`});
+ const bdg=v=>({fontSize:11,fontWeight:700,borderRadius:4,padding:"2px 5px",color:v==="verificado"?C.green:v==="estimado"?C.orange:C.blue,border:`1px solid ${v==="verificado"?C.green:v==="estimado"?C.orange:C.blue}66`});
  return(
   <div className="fade" style={{padding:"14px"}}>
    <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"14px",marginBottom:12}}>
-    <div style={{fontSize:9,color:C.gold,letterSpacing:"2px",fontWeight:700,marginBottom:8}}>🛒 LISTA DE COMPRAS · ELIGE LOS DÍAS</div>
+    <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:10}}>Lista de compras: elige los días</div>
     <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
      {PLAN_DAYS.map((d,i)=><button key={d} onClick={()=>toggle(i)} aria-pressed={sel.includes(i)} style={chip(sel.includes(i))}>{d.slice(0,3)}</button>)}
     </div>
@@ -787,12 +806,12 @@ function ShopTab(){
    {sel.length===0?<div style={{color:C.muted,fontSize:13,padding:"12px 4px"}}>Elige al menos un día.</div>:(<>
    <div style={{display:"flex",gap:8,marginBottom:12}}>
     <div style={{flex:1,background:C.card,border:`1px solid ${C.gold}55`,borderRadius:12,padding:"12px"}}>
-     <div style={{fontSize:9,color:C.muted,letterSpacing:"1px"}}>COMPRA (PAQUETES)</div>
-     <div style={{fontSize:22,color:C.goldL,fontWeight:800,fontFamily:"monospace"}}>{fmtQ(R.totalBuy)}</div>
+     <div style={{fontSize:13,color:C.muted}}>Compra (paquetes)</div>
+     <div style={{fontSize:36,color:C.goldL,fontWeight:800,fontFamily:"var(--display)",lineHeight:1.1}}>{fmtQ(R.totalBuy)}</div>
     </div>
     <div style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px"}}>
-     <div style={{fontSize:9,color:C.muted,letterSpacing:"1px"}}>LO QUE CONSUMES</div>
-     <div style={{fontSize:22,color:C.text,fontWeight:800,fontFamily:"monospace"}}>{fmtQ(R.totalUse)}</div>
+     <div style={{fontSize:13,color:C.muted}}>Lo que consumes</div>
+     <div style={{fontSize:36,color:C.text,fontWeight:800,fontFamily:"var(--display)",lineHeight:1.1}}>{fmtQ(R.totalUse)}</div>
     </div>
    </div>
 
@@ -814,16 +833,16 @@ function ShopTab(){
 
    {CAT_ORDER.map(cat=>{const ls=R.lines.filter(l=>l.cat===cat);if(!ls.length)return null;return(
     <div key={cat} style={{marginBottom:14}}>
-     <div style={{fontSize:10,color:C.gold,letterSpacing:"1.5px",fontWeight:700,marginBottom:6}}>{cat.toUpperCase()}</div>
+     <div style={{fontFamily:"var(--display)",fontSize:24,color:C.goldL,fontWeight:800,marginBottom:6}}>{cat}</div>
      {ls.map(l=>(
       <div key={l.id} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 12px",marginBottom:5}}>
        <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
         <div style={{fontSize:13,color:C.text,fontWeight:600}}>{l.nombre}</div>
-        <div style={{fontSize:13,color:C.goldL,fontFamily:"monospace",fontWeight:700,flexShrink:0}}>{fmtQ(l.costBuy)}</div>
+        <div style={{fontSize:13,color:C.goldL,fontFamily:"var(--ui-num)",fontWeight:700,flexShrink:0}}>{fmtQ(l.costBuy)}</div>
        </div>
        <div style={{fontSize:11,color:C.muted,marginTop:3,lineHeight:1.5}}>Necesitas {fmtQty(l.need,l.unit)} · comprar {l.packs} × {l.pres} ({fmtQ(l.price)})</div>
        <div style={{display:"flex",alignItems:"center",gap:8,marginTop:5,flexWrap:"wrap"}}>
-        <span style={bdg(l.ver)}>{VER_LABEL[l.ver].toUpperCase()}</span>
+        <span style={bdg(l.ver)}>{VER_LABEL[l.ver]}</span>
         <span style={{fontSize:10,color:C.muted}}>{l.tienda} · {l.fecha}</span>
         {l.url&&<a href={l.url} target="_blank" rel="noopener noreferrer" style={{fontSize:10,color:C.teal}}>ver en tienda ↗</a>}
        </div>
@@ -833,7 +852,7 @@ function ShopTab(){
     </div>
    );})}
 
-   <div style={{fontSize:10,color:C.gold,letterSpacing:"1.5px",fontWeight:700,margin:"18px 0 6px"}}>COMIDAS DE LOS DÍAS ELEGIDOS</div>
+   <div style={{fontFamily:"var(--display)",fontSize:26,color:C.goldL,fontWeight:800,margin:"22px 0 8px"}}>Comidas de los días elegidos</div>
    {detail.map(d=>(
     <div key={d.name} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,marginBottom:6,overflow:"hidden"}}>
      <div onClick={()=>setOpen(o=>o===d.name?null:d.name)} style={{display:"flex",justifyContent:"space-between",padding:"11px 12px",cursor:"pointer"}}>
@@ -845,7 +864,7 @@ function ShopTab(){
        <div key={mi} style={{borderTop:`1px solid ${C.border}`,padding:"8px 0"}}>
         <div style={{fontSize:12,color:C.goldL,fontWeight:600}}>{m.i} {m.t} · {m.n}</div>
         <div style={{fontSize:10,color:C.muted,margin:"2px 0 4px"}}>{m.kcal} kcal · {m.prot} g prot · carbs {m.carb} · {fmtQ(m.cost)}</div>
-        {m.ings.map((g,gi)=><div key={gi} style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.text,lineHeight:1.6}}><span>{g.q} · {g.n}</span><span style={{color:C.muted,fontFamily:"monospace"}}>{fmtQ(g.cost)}</span></div>)}
+        {m.ings.map((g,gi)=><div key={gi} style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.text,lineHeight:1.6}}><span>{g.q} · {g.n}</span><span style={{color:C.muted,fontFamily:"var(--ui-num)"}}>{fmtQ(g.cost)}</span></div>)}
        </div>
       ))}
      </div>}
@@ -899,6 +918,8 @@ function App(){
   tx.current=null;ty.current=null;swDir.current=null;
  },[di,modal]);
 
+ const dc=PLATE[di];
+ const plates=useMemo(()=>{const out=[];day.blocks.forEach((b,bi)=>b.exercises.forEach((e,ei)=>{const n=[...gDone].filter(k=>k.startsWith(`${di}-${bi}-${ei}-`)).length;out.push(n===0?0:n>=e.sets.length?2:1);}));return out;},[gDone,di]);
  const totalSets=useMemo(()=>day.blocks.reduce((a,b)=>a+b.exercises.reduce((c,e)=>c+e.sets.length,0),0),[di]);
  const doneSets=[...gDone].filter(k=>k.startsWith(`${di}-`)).length;
  const pct=totalSets>0?Math.min(100,(doneSets/totalSets)*100):0;
@@ -913,118 +934,107 @@ function App(){
    {modal&&<Modal src={modal.src} alt={modal.alt} onClose={()=>setModal(null)}/>}
    <FloatTimer info={fTimer} onSkip={()=>{setFTimer(null);}}/>
 
-   {/* ── HEADER ── */}
-   <div className="sticky-header" style={{background:"linear-gradient(180deg,#0A1015,#06080D)",borderBottom:`1px solid ${C.border}`,padding:"12px 14px 8px",position:"sticky",top:0,zIndex:60}}>
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
-     <div>
-      <div style={{fontSize:8,letterSpacing:"3px",color:C.muted,fontFamily:"monospace",marginBottom:2}}>HOSNI · BANTRAB · UPPER/LOWER v5.0</div>
-      <div style={{fontSize:20,color:C.gold,fontWeight:900,letterSpacing:"2px",lineHeight:1.1}}>{day.icon} {day.name} — {day.dia.toUpperCase()}</div>
-      <div style={{fontSize:11,color:C.muted,marginTop:2}}>{day.sub}</div>
+   {/* ── CABECERA ── */}
+   <header style={{padding:"calc(env(safe-area-inset-top) + 18px) 16px 8px"}}>
+    <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",gap:12}}>
+     <div style={{minWidth:0}}>
+      <h1 style={{fontFamily:"var(--display)",fontSize:52,fontWeight:800,lineHeight:.92,color:C.text,letterSpacing:"-.5px"}}>{dn(day.name)}</h1>
+      <div style={{fontSize:14,color:C.muted,marginTop:6,lineHeight:1.4}}>{day.dia}, {day.sub}</div>
      </div>
      <div style={{textAlign:"right",flexShrink:0}}>
-      <div style={{fontSize:24,color:day.color,fontWeight:900,lineHeight:1}}>90</div>
-      <div style={{fontSize:8,color:C.muted}}>MIN</div>
+      <div style={{fontFamily:"var(--display)",fontSize:44,fontWeight:800,color:dc,lineHeight:.92}}>{doneSets}<span style={{fontSize:24,color:C.muted}}>/{totalSets}</span></div>
+      <div style={{fontSize:12,color:C.muted,marginTop:4}}>series hechas</div>
      </div>
     </div>
-
-    {/* Progress bar */}
-    <div style={{marginBottom:8}}>
-     <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:C.muted,marginBottom:3}}>
-      <span>📊 {doneSets}/{totalSets} series</span>
-      <span style={{color:pct===100?C.green:C.goldL,fontWeight:700}}>{Math.round(pct)}%</span>
-     </div>
-     <div style={{height:5,background:C.dim,borderRadius:3,overflow:"hidden"}}>
-      <div style={{width:`${pct}%`,height:"100%",background:pct===100?C.green:day.color,borderRadius:3,transition:"width .4s"}}/>
-     </div>
-    </div>
-
-    {showAlert&&(
-   <div style={{margin:"10px 12px 4px",background:"#0A1A0A",border:"1px solid #1A4020",borderLeft:"3px solid #28B060",borderRadius:8,padding:"9px 12px",position:"relative"}}>
-    <div onClick={()=>setShowAlert(false)} style={{position:"absolute",top:5,right:9,cursor:"pointer",fontSize:16,color:"#3A5040"}}>✕</div>
-    <div style={{fontSize:9,color:"#28B060",letterSpacing:"2px",fontWeight:700,marginBottom:4}}>🔧 ADAPTADO 15/OCT/2026</div>
-    <div style={{fontSize:10,color:"#5A8A5A",lineHeight:1.6,paddingRight:16}}><span style={{color:"#D4963F",fontWeight:700}}>Cambios: </span>Cable Fly +set · Squat pausa 2s · Deadlift dead-stop · Row/RDL/Leg Curl excéntrica 3s · Hip Thrust squeeze · Rear Delt +set · Face Pull squeeze · Curl Banda Rehab Brazo Der (Upper B)</div>
-   </div>)}
-   {/* Day pills — stopPropagation para que el scroll horizontal no active el swipe del padre */}
-    <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:4,touchAction:"pan-x"}} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()}>
+    <Barbell plates={plates} color={dc}/>
+    <div style={{display:"flex",gap:6,marginTop:12,touchAction:"pan-x"}} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
      {DAYS.map((d,i)=>{
-      const dc=[...gDone].filter(k=>k.startsWith(`${i}-`)).length;
-      const dt=d.blocks.reduce((a,b)=>a+b.exercises.reduce((c,e)=>c+e.sets.length,0),0);
-      const p2=dt>0?(dc/dt)*100:0;
+      const n=[...gDone].filter(k=>k.startsWith(`${i}-`)).length;
+      const t=d.blocks.reduce((x,b)=>x+b.exercises.reduce((y,e)=>y+e.sets.length,0),0);
+      const pr=t>0?Math.min(100,(n/t)*100):0,col=PLATE[i],on=di===i;
       return(
-       <div key={i} onClick={()=>{setDi(i);setTab("train");}} style={{flex:"0 0 auto",background:di===i?`${d.color}25`:C.dim,border:`1.5px solid ${di===i?d.color:C.border}`,borderRadius:20,padding:"6px 12px",cursor:"pointer",textAlign:"center",position:"relative",overflow:"hidden"}}>
-        {p2>0&&<div style={{position:"absolute",bottom:0,left:0,width:`${p2}%`,height:2,background:d.color}}/>}
-        <div style={{fontSize:16,marginBottom:1}}>{d.icon}</div>
-        <div style={{fontSize:10,color:di===i?d.color:C.muted,fontWeight:700}}>{d.name}</div>
-        <div style={{fontSize:9,color:C.muted}}>{d.dia}</div>
-       </div>
+       <button key={i} onClick={()=>{setDi(i);setTab("train");}} aria-pressed={on} aria-label={`${dn(d.name)}, ${d.dia}`} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"8px 0 8px",background:on?`${col}22`:"transparent",borderRadius:18,minHeight:84}}>
+        <div style={{width:50,height:50,borderRadius:"50%",background:`conic-gradient(${col} ${pr*3.6}deg, ${col}44 0)`,display:"grid",placeItems:"center"}}>
+         <div style={{width:40,height:40,borderRadius:"50%",background:on?col:C.bg,color:on?C.bg:col,display:"grid",placeItems:"center",fontFamily:"var(--display)",fontSize:20,fontWeight:800}}>{d.dia.slice(0,3)}</div>
+        </div>
+        <div style={{fontSize:13,color:on?C.text:C.muted,fontWeight:on?700:500}}>{dn(d.name)}</div>
+       </button>
       );
      })}
     </div>
-    <div style={{textAlign:"center",fontSize:9,color:C.muted,marginTop:5,opacity:.5}}>← desliza para cambiar día →</div>
-   </div>
-
-   {/* ── BOTTOM NAV — touch-action:none: los taps en la nav no activan el swipe ── */}
-   <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:"rgba(6,8,13,0.97)",borderTop:`1px solid ${C.border}`,display:"flex",touchAction:"none"}}
-    onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
-    {[["train","🏋️","ENTRENO"],["nutrition","🍽️","NUTRICIÓN"],["week","📅","SEMANA"],["stack","💊","STACK"],["shop","🛒","COMPRAS"],["data","💾","DATOS"]].map(([id,ico,label])=>(
-     <div key={id} onClick={()=>setTab(id)} style={{flex:1,padding:"10px 4px 12px",textAlign:"center",cursor:"pointer"}}>
-      <div style={{fontSize:20,marginBottom:2,transform:tab===id?"scale(1.15)":"scale(1)",transition:"transform .2s"}}>{ico}</div>
-      <div style={{fontSize:9,letterSpacing:".5px",color:tab===id?day.color:C.muted,fontWeight:tab===id?700:400}}>{label}</div>
-      {tab===id&&<div style={{width:20,height:2,background:day.color,borderRadius:1,margin:"3px auto 0"}}/>}
+    {showAlert&&(
+     <div role="note" style={{marginTop:12,background:`${C.green}16`,borderRadius:16,padding:"12px 48px 12px 16px",position:"relative"}}>
+      <button onClick={()=>setShowAlert(false)} aria-label="Cerrar aviso" style={{position:"absolute",top:0,right:0,width:48,height:48,background:"none",color:C.muted,fontSize:18}}>✕</button>
+      <div style={{fontSize:13,color:C.muted,lineHeight:1.6}}><b style={{color:C.text}}>Ajustado el 15 de octubre.</b> <span style={{color:C.gold,fontWeight:700}}>Cambios: </span>Cable Fly +set · Squat pausa 2s · Deadlift dead-stop · Row/RDL/Leg Curl excéntrica 3s · Hip Thrust squeeze · Rear Delt +set · Face Pull squeeze · Curl Banda Rehab Brazo Der (Upper B)</div>
      </div>
-    ))}
-   </div>
+    )}
+   </header>
+   {tab==="train"&&<div style={{position:"sticky",top:0,zIndex:60,background:`${C.bg}f0`,backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",borderBottom:`1px solid ${C.border}`,padding:"calc(env(safe-area-inset-top)*0 + 8px) 16px",display:"flex",alignItems:"center",gap:10}}>
+    <div style={{width:14,height:14,borderRadius:"50%",border:`4px solid ${dc}`,flexShrink:0}}/>
+    <div style={{fontFamily:"var(--display)",fontSize:22,fontWeight:800,lineHeight:1}}>{dn(day.name)}</div>
+    <div style={{flex:1,height:6,background:C.border,borderRadius:3,overflow:"hidden"}}><div style={{width:`${pct}%`,height:"100%",background:dc,borderRadius:3,transition:"width .4s"}}/></div>
+    <div style={{fontFamily:"var(--display)",fontSize:18,fontWeight:700,color:C.muted,lineHeight:1}}>{doneSets}/{totalSets}</div>
+   </div>}
+
+   <nav aria-label="Secciones" style={{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:`${C.panel}f8`,borderTop:`1px solid ${C.border}`,display:"flex",paddingBottom:"env(safe-area-inset-bottom)",touchAction:"none"}}
+    onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
+    {TABS.map(([id,label])=>{const on=tab===id;return(
+     <button key={id} onClick={()=>setTab(id)} aria-current={on?"page":undefined} style={{flex:1,minHeight:64,background:"none",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,color:on?C.text:C.muted}}>
+      <span style={{width:54,height:32,borderRadius:16,display:"grid",placeItems:"center",background:on?dc:"transparent",color:on?C.bg:"inherit",transition:"background .2s"}}><Icon id={id}/></span>
+      <span style={{fontSize:11,fontWeight:on?800:500}}>{label}</span>
+     </button>
+    );})}
+   </nav>
 
    {/* ── CONTENT — touch-action:pan-y evita que el scroll vertical active el swipe ── */}
-   <div id="content-scroll" style={{paddingBottom:80,touchAction:"pan-y",overscrollBehavior:"contain"}}>
+   <div id="content-scroll" style={{paddingBottom:100,touchAction:"pan-y",overscrollBehavior:"contain"}}>
 
    {tab==="data"&&<DataTab/>}
    {tab==="shop"&&<ShopTab/>}
 
    {/* TRAINING */}
    {tab==="train"&&(
-    <div key={`train-${di}`} className="fade" style={{padding:"12px 14px"}}>
-     <div style={{background:`${C.gold}10`,border:`1px solid ${C.gold}33`,borderRadius:12,padding:"10px 14px",marginBottom:14}}>
-      <div style={{fontSize:9,color:C.gold,letterSpacing:"2px",marginBottom:4,fontWeight:700}}>🕓 PRE-SESIÓN · 🔍 TAP IMAGEN → PREVIEW COMPLETO</div>
-      <div style={{fontSize:13,color:C.text,marginBottom:2}}><span style={{color:C.muted}}>04:00 → </span>{day.preWorkout}</div>
-      <div style={{fontSize:12,color:C.muted}}><span style={{color:C.muted}}>04:25 → </span>Llegada · straps / wrist wraps / foam roller</div>
-     </div>
+    <div key={`train-${di}`} className="fade" style={{padding:"16px 16px 8px"}}>
+     <section style={{background:C.card,borderRadius:18,padding:"14px 16px",marginBottom:22}}>
+      <h2 style={{fontSize:16,fontWeight:800,color:C.text,marginBottom:8}}>Antes de entrenar</h2>
+      <div style={{fontSize:14,color:C.text,lineHeight:1.6}}><b style={{color:dc,fontFamily:"var(--display)",fontSize:18,marginRight:8}}>04:00</b>{day.preWorkout}</div>
+      <div style={{fontSize:14,color:C.text,lineHeight:1.6}}><b style={{color:dc,fontFamily:"var(--display)",fontSize:18,marginRight:8}}>04:25</b>Llegada: straps, wrist wraps, foam roller</div>
+      <div style={{fontSize:12,color:C.muted,marginTop:8}}>Toca una imagen para verla completa.</div>
+     </section>
 
      {day.blocks.map((block,bi)=>(
-      <div key={`${di}-${bi}`} style={{marginBottom:18}}>
-       <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
-        <div style={{width:4,height:20,background:block.color,borderRadius:2}}/>
-        <div style={{fontSize:12,color:block.color,fontWeight:700,letterSpacing:"1px"}}>{block.name}</div>
-        <div style={{flex:1,height:1,background:`${block.color}25`}}/>
-        <div style={{fontFamily:"monospace",fontSize:9,color:C.muted}}>{block.time}→{block.end}</div>
+      <section key={`${di}-${bi}`} style={{marginBottom:24}}>
+       <div style={{display:"flex",alignItems:"baseline",gap:10,marginBottom:10}}>
+        <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:block.color,lineHeight:1.05}}>{tc(block.name)}</h2>
+        <div style={{flex:1}}/>
+        <div style={{fontFamily:"var(--ui-num)",fontSize:13,color:C.muted,flexShrink:0}}>{block.time} a {block.end}</div>
        </div>
        {block.exercises.map((ex,ei)=>(
         <ExCard key={`${di}-${bi}-${ei}`} ex={ex} xk={`${bi}-${ei}`} di={di} onSetDone={onSetDone} onSetUndo={onSetUndo} onTU={onTU} onPreview={setModal}/>
        ))}
-      </div>
+      </section>
      ))}
 
      {day.hiit?(
-     <div style={{background:`${C.red}12`,border:`1.5px solid ${C.red}55`,borderRadius:12,padding:14,marginBottom:14}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
-       <div style={{fontSize:14,color:C.red,fontWeight:700}}>⚡ HIIT FINISHER</div>
-       <div style={{fontFamily:"monospace",fontSize:10,color:C.muted}}>{day.hiitTime}→{day.endTime}</div>
+     <section style={{background:`${C.red}18`,borderRadius:18,padding:"14px 16px",marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:4}}>
+       <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.red}}>HIIT final</h2>
+       <div style={{fontFamily:"var(--ui-num)",fontSize:13,color:C.muted}}>{day.hiitTime} a {day.endTime}</div>
       </div>
-      <div style={{fontSize:13,color:C.text,fontWeight:500}}>{day.hiit}</div>
-     </div>
+      <div style={{fontSize:15,color:C.text,fontWeight:600}}>{day.hiit}</div>
+     </section>
      ):(
-     <div style={{background:`${C.teal}12`,border:`1.5px solid ${C.teal}55`,borderRadius:12,padding:14,marginBottom:14}}>
-      <div style={{fontSize:14,color:C.teal,fontWeight:700}}>🛑 SIN HIIT HOY</div>
-      <div style={{fontSize:12,color:C.text,marginTop:5,lineHeight:1.6}}>Terminas en el core a las {day.endTime}. Las piernas ya trabajaron al máximo: el HIIT encima recorta la recuperación y empuja el catabolismo. El HIIT queda solo después de Upper (lunes y jueves).</div>
-     </div>
+     <section style={{background:`${C.teal}18`,borderRadius:18,padding:"14px 16px",marginBottom:16}}>
+      <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.teal}}>Hoy no hay HIIT</h2>
+      <div style={{fontSize:14,color:C.text,marginTop:6,lineHeight:1.65}}>Terminas en el core a las {day.endTime}. Las piernas ya trabajaron al máximo: el HIIT encima recorta la recuperación y empuja el catabolismo. El HIIT queda solo después de Upper (lunes y jueves).</div>
+     </section>
      )}
 
      {pct===100&&(
-      <div style={{background:`${C.green}15`,border:`1.5px solid ${C.green}`,borderRadius:14,padding:20,textAlign:"center",animation:"scaleIn .4s cubic-bezier(0.34,1.56,0.64,1)"}}>
-       <div style={{fontSize:36,marginBottom:6}}>🏆</div>
-       <div style={{fontSize:18,color:C.green,fontWeight:900,letterSpacing:"2px"}}>SESIÓN COMPLETADA</div>
-       <div style={{fontSize:12,color:C.muted,marginTop:6}}>{totalSets} series completadas · Toma el shake ahora</div>
-      </div>
+      <section style={{background:`${dc}22`,border:`3px solid ${dc}`,borderRadius:22,padding:"22px 18px",textAlign:"center",animation:"scaleIn .4s cubic-bezier(0.34,1.56,0.64,1)"}}>
+       <h2 style={{fontFamily:"var(--display)",fontSize:36,fontWeight:800,color:dc,lineHeight:1}}>Barra cargada</h2>
+       <div style={{fontSize:14,color:C.text,marginTop:8}}>{totalSets} series completas. Toma el shake ahora.</div>
+      </section>
      )}
     </div>
    )}
@@ -1037,7 +1047,7 @@ function App(){
       <div style={{display:"flex",gap:8,marginTop:10}}>
        {[["PROTEÍNA",`${day.pro}g`,C.teal],["CARBOS",`${day.carbs}g`,C.blue],["GRASA",`${day.fat}g`,C.gold],["KCAL",`${day.kcal}`,C.goldL]].map(([l,v,c])=>(
         <div key={l} style={{flex:1,background:C.dim,borderRadius:8,padding:"8px 4px",textAlign:"center"}}>
-         <div style={{fontFamily:"monospace",fontSize:12,color:c,fontWeight:700}}>{v}</div>
+         <div style={{fontFamily:"var(--ui-num)",fontSize:12,color:c,fontWeight:700}}>{v}</div>
          <div style={{fontSize:8,color:C.muted,marginTop:2}}>{l}</div>
         </div>
        ))}
@@ -1072,7 +1082,7 @@ function App(){
          </div>
         </div>
         <div style={{textAlign:"right"}}>
-         <div style={{fontFamily:"monospace",fontSize:14,color:C.goldL,fontWeight:700}}>{d.k}</div>
+         <div style={{fontFamily:"var(--ui-num)",fontSize:14,color:C.goldL,fontWeight:700}}>{d.k}</div>
          <div style={{fontSize:10,color:C.muted}}>{d.h}</div>
         </div>
        </div>
@@ -1091,7 +1101,7 @@ function App(){
       ].map(([m,v])=>(
        <div key={m} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderBottom:`1px solid ${C.border}`}}>
         <span style={{fontSize:12,color:C.muted}}>{m}</span>
-        <span style={{fontSize:11,color:C.text,fontFamily:"monospace"}}>{v}</span>
+        <span style={{fontSize:11,color:C.text,fontFamily:"var(--ui-num)"}}>{v}</span>
        </div>
       ))}
      </div>
@@ -1106,7 +1116,7 @@ function App(){
       ].map(([f,v])=>(
        <div key={f} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderBottom:`1px solid ${C.border}`}}>
         <span style={{fontSize:11,color:C.muted,flexShrink:0}}>{f}</span>
-        <span style={{fontSize:10,color:C.text,fontFamily:"monospace",textAlign:"right",maxWidth:"60%"}}>{v}</span>
+        <span style={{fontSize:10,color:C.text,fontFamily:"var(--ui-num)",textAlign:"right",maxWidth:"60%"}}>{v}</span>
        </div>
       ))}
      </div>
@@ -1119,7 +1129,7 @@ function App(){
      <div style={{fontSize:15,color:C.goldL,fontWeight:700,letterSpacing:"2px",marginBottom:14}}>STACK COMPLETO v4.0</div>
      {STACK.map((s,i)=>(
       <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"12px 14px",marginBottom:8}}>
-       <div style={{fontFamily:"monospace",fontSize:9,color:C.gold,marginBottom:4}}>{s.t}</div>
+       <div style={{fontFamily:"var(--ui-num)",fontSize:9,color:C.gold,marginBottom:4}}>{s.t}</div>
        <div style={{fontSize:13,color:C.text,fontWeight:700}}>{s.s}</div>
        <div style={{fontSize:12,color:C.muted,marginTop:4,lineHeight:1.6}}>{s.n}</div>
       </div>
@@ -1129,14 +1139,6 @@ function App(){
 
    </div>
 
-   {/* Footer status */}
-   <div style={{position:"fixed",bottom:0,left:0,right:0,pointerEvents:"none",zIndex:89}}>
-    <div style={{margin:"0 14px 68px",display:"flex",justifyContent:"flex-end"}}>
-     <div style={{background:"rgba(6,8,13,0.85)",borderRadius:20,padding:"3px 10px",fontSize:9,color:pct===100?C.green:C.muted,fontFamily:"monospace"}}>
-      {day.name} · {doneSets}/{totalSets} · {Math.round(pct)}%
-     </div>
-    </div>
-   </div>
   </div>
  );
 }
