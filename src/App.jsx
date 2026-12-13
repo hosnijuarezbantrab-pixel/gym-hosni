@@ -405,15 +405,28 @@ function Modal({src,alt,onClose}){
  );
 }
 
+/* Layout: teléfono = barra inferior; tablet o apaisado = riel lateral */
+function useLayout(){
+ const get=()=>{const w=window.innerWidth,h=window.innerHeight;return{rail:w>=720||(w>h&&h<520),wide:w>=1100,short:h<520};};
+ const [L,setL]=useState(get);
+ useEffect(()=>{
+  const f=()=>setL(p=>{const n=get();return n.rail===p.rail&&n.wide===p.wide&&n.short===p.short?p:n;});
+  window.addEventListener("resize",f);window.addEventListener("orientationchange",f);
+  return()=>{window.removeEventListener("resize",f);window.removeEventListener("orientationchange",f);};
+ },[]);
+ return L;
+}
+const GRID={display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,340px),1fr))",gap:"0 12px",alignItems:"start"};
+
 /* Floating timer — always on top of screen */
-function FloatTimer({info,onSkip}){
+function FloatTimer({info,onSkip,left=12,bottom=76}){
  if(!info||!["work","rest"].includes(info.phase))return null;
  const {phase,timeLeft,total,exName,setNum}=info;
  const pct=total>0?Math.min(100,((total-timeLeft)/total)*100):0;
  const isWork=phase==="work";
  const col=isWork?C.green:timeLeft<=10?C.red:C.teal;
  return(
-  <div style={{position:"fixed",left:12,right:12,bottom:76,zIndex:100,background:"rgba(20,27,24,0.97)",border:`1.5px solid ${col}`,borderRadius:14,padding:"12px 16px",boxShadow:`0 0 20px ${col}44`,touchAction:"none"}}
+  <div style={{position:"fixed",left,right:12,bottom,maxWidth:560,marginInline:"auto",zIndex:100,background:"rgba(20,27,24,0.97)",border:`1.5px solid ${col}`,borderRadius:14,padding:"12px 16px",boxShadow:`0 0 20px ${col}44`,touchAction:"none"}}
    onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
    <div style={{display:"flex",alignItems:"center",gap:12}}>
     <div style={{textAlign:"center",minWidth:56}}>
@@ -572,7 +585,7 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
 
      {/* Full image — tap for modal */}
      {ex.img&&(
-      <div style={{margin:"12px 0",borderRadius:10,overflow:"hidden",height:200,cursor:"zoom-in",position:"relative",border:`1px solid ${C.border}`}}
+      <div style={{margin:"12px 0",borderRadius:10,overflow:"hidden",height:"clamp(200px,38vw,320px)",cursor:"zoom-in",position:"relative",border:`1px solid ${C.border}`}}
        onClick={()=>onPreview({src:ex.img,alt:cleanName})}>
        <ExImg src={ex.img} alt={cleanName} style={{width:"100%",height:"100%"}}/>
        <div style={{position:"absolute",bottom:8,right:8,background:"rgba(0,0,0,0.65)",borderRadius:6,padding:"4px 8px",fontSize:10,color:"#fff",display:"flex",alignItems:"center",gap:4}}>
@@ -629,7 +642,7 @@ function MealCard({m,dayId}){
  const tgl=()=>opts&&setOpen(o=>!o);
  const h3={fontSize:15,fontWeight:800,color:C.text,marginBottom:8};
  return(
-  <div style={{background:C.card,borderRadius:18,marginBottom:10,overflow:"hidden",position:"relative"}}>
+  <div style={{background:C.card,borderRadius:18,marginBottom:10,overflow:"hidden",position:"relative",gridColumn:open?"1 / -1":"auto"}}>
    <div style={{position:"absolute",left:0,top:0,bottom:0,width:6,background:bc}}/>
    <div role={opts?"button":undefined} tabIndex={opts?0:undefined} aria-expanded={opts?open:undefined} onKeyDown={e=>{if(opts&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tgl();}}} onClick={tgl} style={{display:"flex",gap:12,padding:"14px 16px 14px 22px",cursor:opts?"pointer":"default",minHeight:76}}>
     <div style={{flex:1,minWidth:0}}>
@@ -872,6 +885,11 @@ function App(){
  const [modal,setModal]=useState(null);
  const [fTimer,setFTimer]=useState(null);
  const day=DAYS[di];
+ const L=useLayout();
+ const railW=L.rail?(L.wide?232:92):0;
+ const maxW=L.wide?1040:L.rail?920:undefined;
+
+ useEffect(()=>{window.scrollTo(0,0);},[tab,di]);
 
  /* Swipe gesture — detecta dirección antes de actuar */
  const tx=useRef(null);
@@ -894,18 +912,18 @@ function App(){
 
  const onTE=useCallback(e=>{
   // No swipe si: no hay inicio, es scroll vertical o hay modal abierto
-  if(!tx.current||swDir.current==='v'||modal){
+  if(!tx.current||swDir.current==='v'||modal||(tab!=="train"&&tab!=="nutrition")){
    tx.current=null;ty.current=null;swDir.current=null;return;
   }
   const dx=tx.current-e.changedTouches[0].clientX;
   const dy=Math.abs((ty.current||0)-e.changedTouches[0].clientY);
   // Activar solo si intención horizontal clara: |dx|>80 Y |dx| > 2.5× |dy|
   if(Math.abs(dx)>80&&Math.abs(dx)>dy*2.5){
-   if(dx>0&&di<DAYS.length-1){setDi(d=>d+1);setTab("train");setFTimer(null);}
-   if(dx<0&&di>0){setDi(d=>d-1);setTab("train");setFTimer(null);}
+   if(dx>0&&di<DAYS.length-1){setDi(d=>d+1);setFTimer(null);}
+   if(dx<0&&di>0){setDi(d=>d-1);setFTimer(null);}
   }
   tx.current=null;ty.current=null;swDir.current=null;
- },[di,modal]);
+ },[di,modal,tab]);
 
  const dc=PLATE[di];
  const plates=useMemo(()=>{const out=[];day.blocks.forEach((b,bi)=>b.exercises.forEach((e,ei)=>{const n=[...gDone].filter(k=>k.startsWith(`${di}-${bi}-${ei}-`)).length;out.push(n===0?0:n>=e.sets.length?2:1);}));return out;},[gDone,di]);
@@ -918,13 +936,16 @@ function App(){
  const onTU=useCallback(info=>setFTimer(info),[]);
 
  return(
-  <div style={{minHeight:"100vh",background:C.bg,paddingBottom:0}} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE}>
+  <div style={{minHeight:"100vh",background:C.bg,paddingBottom:0,paddingLeft:`calc(${railW}px + env(safe-area-inset-left))`,paddingRight:"env(safe-area-inset-right)"}} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE}>
 
    {modal&&<Modal src={modal.src} alt={modal.alt} onClose={()=>setModal(null)}/>}
-   <FloatTimer info={fTimer} onSkip={()=>{setFTimer(null);}}/>
+   <FloatTimer info={fTimer} onSkip={()=>{setFTimer(null);}} left={railW+12} bottom={L.rail?16:76}/>
+
+   <div style={{maxWidth:maxW,margin:"0 auto"}}>
 
    {/* ── CABECERA ── */}
    <header style={{padding:"calc(env(safe-area-inset-top) + 18px) 16px 8px"}}>
+    {tab==="train"&&<>
     <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",gap:12}}>
      <div style={{minWidth:0}}>
       <h1 style={{fontFamily:"var(--display)",fontSize:52,fontWeight:800,lineHeight:.92,color:C.text,letterSpacing:"-.5px"}}>{dn(day.name)}</h1>
@@ -936,13 +957,14 @@ function App(){
      </div>
     </div>
     <Barbell plates={plates} color={dc}/>
-    <div style={{display:"flex",gap:6,marginTop:12,touchAction:"pan-x"}} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
+    </>}
+    {(tab==="train"||tab==="nutrition")&&<div style={{display:"flex",gap:6,marginTop:12,touchAction:"pan-x"}} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
      {DAYS.map((d,i)=>{
       const n=[...gDone].filter(k=>k.startsWith(`${i}-`)).length;
       const t=d.blocks.reduce((x,b)=>x+b.exercises.reduce((y,e)=>y+e.sets.length,0),0);
       const pr=t>0?Math.min(100,(n/t)*100):0,col=PLATE[i],on=di===i;
       return(
-       <button key={i} onClick={()=>{setDi(i);setTab("train");}} aria-pressed={on} aria-label={`${dn(d.name)}, ${d.dia}`} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"8px 0 8px",background:on?`${col}22`:"transparent",borderRadius:18,minHeight:84}}>
+       <button key={i} onClick={()=>{setDi(i);}} aria-pressed={on} aria-label={`${dn(d.name)}, ${d.dia}`} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"8px 0 8px",background:on?`${col}22`:"transparent",borderRadius:18,minHeight:84}}>
         <div style={{width:50,height:50,borderRadius:"50%",background:`conic-gradient(${col} ${pr*3.6}deg, ${col}44 0)`,display:"grid",placeItems:"center"}}>
          <div style={{width:40,height:40,borderRadius:"50%",background:on?col:C.bg,color:on?C.bg:col,display:"grid",placeItems:"center",fontFamily:"var(--display)",fontSize:20,fontWeight:800}}>{d.dia.slice(0,3)}</div>
         </div>
@@ -950,8 +972,8 @@ function App(){
        </button>
       );
      })}
-    </div>
-    {showAlert&&(
+    </div>}
+    {tab==="train"&&showAlert&&(
      <div role="note" style={{marginTop:12,background:`${C.green}16`,borderRadius:16,padding:"12px 48px 12px 16px",position:"relative"}}>
       <button onClick={()=>setShowAlert(false)} aria-label="Cerrar aviso" style={{position:"absolute",top:0,right:0,width:48,height:48,background:"none",color:C.muted,fontSize:18}}>✕</button>
       <div style={{fontSize:13,color:C.muted,lineHeight:1.6}}><b style={{color:C.text}}>Ajustado el 15 de octubre.</b> <span style={{color:C.gold,fontWeight:700}}>Cambios: </span>Cable Fly +set · Squat pausa 2s · Deadlift dead-stop · Row/RDL/Leg Curl excéntrica 3s · Hip Thrust squeeze · Rear Delt +set · Face Pull squeeze · Curl Banda Rehab Brazo Der (Upper B)</div>
@@ -965,18 +987,19 @@ function App(){
     <div style={{fontFamily:"var(--display)",fontSize:18,fontWeight:700,color:C.muted,lineHeight:1}}>{doneSets}/{totalSets}</div>
    </div>}
 
-   <nav aria-label="Secciones" style={{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:`${C.panel}f8`,borderTop:`1px solid ${C.border}`,display:"flex",paddingBottom:"env(safe-area-inset-bottom)",touchAction:"none"}}
+   <nav aria-label="Secciones" style={L.rail?{position:"fixed",top:0,bottom:0,left:0,width:railW,zIndex:90,background:C.panel,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",justifyContent:"safe center",gap:L.short?2:6,padding:`calc(env(safe-area-inset-top) + 8px) 8px 8px calc(env(safe-area-inset-left) + 8px)`,overflowY:"auto",touchAction:"none"}:{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:`${C.panel}f8`,borderTop:`1px solid ${C.border}`,display:"flex",paddingBottom:"env(safe-area-inset-bottom)",paddingLeft:"env(safe-area-inset-left)",paddingRight:"env(safe-area-inset-right)",touchAction:"none"}}
     onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
-    {TABS.map(([id,label])=>{const on=tab===id;return(
-     <button key={id} onClick={()=>setTab(id)} aria-current={on?"page":undefined} style={{flex:1,minHeight:64,background:"none",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,color:on?C.text:C.muted}}>
-      <span style={{width:54,height:32,borderRadius:16,display:"grid",placeItems:"center",background:on?dc:"transparent",color:on?C.bg:"inherit",transition:"background .2s"}}><Icon id={id}/></span>
-      <span style={{fontSize:11,fontWeight:on?800:500}}>{label}</span>
+    {L.rail&&L.wide&&<div style={{fontFamily:"var(--display)",fontSize:28,fontWeight:800,color:C.text,padding:"0 10px 14px",lineHeight:1}}>Gym Hosni</div>}
+    {TABS.map(([id,label])=>{const on=tab===id;const row=L.rail&&L.wide;return(
+     <button key={id} onClick={()=>setTab(id)} aria-current={on?"page":undefined} style={{flex:L.rail?"0 0 auto":1,minHeight:L.rail?(row?(L.short?44:52):(L.short?52:68)):64,background:row&&on?`${dc}22`:"none",borderRadius:row?16:12,display:"flex",flexDirection:row?"row":"column",alignItems:"center",justifyContent:row?"flex-start":"center",gap:row?12:3,padding:row?"0 12px":0,color:on?C.text:C.muted}}>
+      <span style={{width:54,height:32,borderRadius:16,display:"grid",placeItems:"center",background:on?dc:"transparent",color:on?C.bg:"inherit",transition:"background .2s",flexShrink:0}}><Icon id={id}/></span>
+      <span style={{fontSize:row?15:11,fontWeight:on?800:500}}>{label}</span>
      </button>
     );})}
    </nav>
 
    {/* ── CONTENT — touch-action:pan-y evita que el scroll vertical active el swipe ── */}
-   <div id="content-scroll" style={{paddingBottom:100,touchAction:"pan-y",overscrollBehavior:"contain"}}>
+   <div id="content-scroll" style={{paddingBottom:L.rail?32:100,touchAction:"pan-y",overscrollBehavior:"contain"}}>
 
    {tab==="data"&&<DataTab/>}
    {tab==="shop"&&<ShopTab/>}
@@ -1040,9 +1063,11 @@ function App(){
        </div>
       ))}
      </div>
+     <div style={GRID}>
      {day.meals.map((m,i)=>(
       <MealCard key={`${di}-${i}`} m={m} dayId={di}/>
      ))}
+     </div>
      <section style={{background:`${C.red}18`,borderRadius:18,padding:"16px",marginTop:14}}>
       <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.red,lineHeight:1.05}}>Cena sin carbohidratos, los 7 días</h2>
       <div style={{fontSize:14,color:C.text,lineHeight:1.65,marginTop:6}}>Sin arroz, tortilla, camote, pan ni fruta. Con la insulina al mínimo, el cuerpo quema grasa durante 7 u 8 horas de la noche.</div>
@@ -1055,6 +1080,7 @@ function App(){
     <div className="fade" style={{padding:"16px"}}>
      <h2 style={{fontFamily:"var(--display)",fontSize:40,fontWeight:800,lineHeight:1,color:C.text}}>Semana tipo</h2>
      <div style={{fontSize:14,color:C.muted,margin:"6px 0 16px",lineHeight:1.55}}>4 días de gym, 2 de cardio suave y 1 de descanso. Tres días con pocos carbohidratos, unas 14,400 kcal por semana, y HIIT solo después de Upper.</div>
+     <div style={GRID}>
      {WEEKLY.map((d,i)=>{
       const cc=d.carb==="ALTO"?C.green:d.carb==="BAJO"?C.orange:C.blue;
       return(
@@ -1073,6 +1099,7 @@ function App(){
        </div>
       </div>);
      })}
+     </div>
 
      <h2 style={{fontFamily:"var(--display)",fontSize:30,fontWeight:800,color:C.green,margin:"24px 0 8px"}}>Volumen semanal</h2>
      <div style={{background:C.card,borderRadius:18,padding:"6px 16px"}}>
@@ -1130,6 +1157,7 @@ function App(){
     </div>
    )}
 
+   </div>
    </div>
 
   </div>

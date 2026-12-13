@@ -7,7 +7,9 @@
   --bg:#141B18;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;overflow-x:hidden;overscroll-behavior:none;}
+html{height:100%;}
+html,body{overflow-x:clip;overscroll-behavior:none;}
+body{min-height:100%;}
 body{background:var(--bg);color:#ECE8DC;font-family:"Atkinson Hyperlegible Next",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;touch-action:pan-y;font-size:16px;line-height:1.4;}
 h1,h2{font-weight:inherit;}
 ::-webkit-scrollbar{width:2px;}::-webkit-scrollbar-thumb{background:#F0C23066;border-radius:1px;}
