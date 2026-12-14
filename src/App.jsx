@@ -289,7 +289,8 @@ const STACK=[
  {t:"Desayuno",s:"EGCG 400mg",n:"Prolonga señal lipolítica · específico para grasa visceral"},
  {t:"Almuerzo",s:"Glucosamina Sulfato 1,500mg + Vinagre manzana 15ml",n:"Articulaciones + sensibilidad insulínica"},
  {t:"Cena",s:"Omega-3 4g EPA+DHA · D3/K2",n:"DHA reduce inflamación visceral adiposa · aumentado de 3g a 4g"},
- {t:"30 min antes dormir",s:"ZMA",n:"Estómago vacío · recuperación hormonal nocturna"},
+ {t:"21:30",s:"Caseína nocturna: 200 g de queso cottage",n:"28 g de proteína · protege el músculo durante las 8 horas de sueño"},
+ {t:"30 min antes de dormir",s:"ZMA + Ashwagandha",n:"Después de la caseína · estómago vacío para el ZMA · recuperación nocturna"},
 ];
 
 const WEEKLY=[
@@ -821,6 +822,35 @@ function ShopTab(){
  );
 }
 
+/* Plan alimenticio vigente (7 días, 230 g de proteína o más). Días de gym: Lun, Mar, Jue, Vie */
+const PLAN_IDX=[0,1,3,4];
+const carbG=m=>parseInt(String(m.carb).replace(/[^0-9]/g,""))||0;
+const PLAN=mealDetail([0,1,2,3,4,5,6],true).map(d=>({...d,kcal:d.meals.reduce((a,m)=>a+m.kcal,0),prot:d.meals.reduce((a,m)=>a+m.prot,0),carbs:d.meals.reduce((a,m)=>a+carbG(m),0),cost:Math.round(d.meals.reduce((a,m)=>a+m.cost,0)*100)/100}));
+const WEEK_KCAL=PLAN.reduce((a,d)=>a+d.kcal,0);
+
+function PlanMeal({m}){
+ const bc=m.n.includes("Caseína")?C.purple:m.n.includes("Shake")?C.green:m.n.includes("Pre")?C.gold:/Tilapia|Mollejas|Pollo a la Plancha \+ Brócoli|Huevos Revueltos/.test(m.n)&&m.t>="19"?C.red:C.blue;
+ return(
+  <div style={{background:C.card,borderRadius:18,marginBottom:10,overflow:"hidden",position:"relative",padding:"14px 16px 12px 22px"}}>
+   <div style={{position:"absolute",left:0,top:0,bottom:0,width:6,background:bc}}/>
+   <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
+    <div style={{flex:1,minWidth:0}}>
+     <div style={{fontFamily:"var(--display)",fontSize:24,fontWeight:800,color:bc,lineHeight:1}}>{m.t}</div>
+     <div style={{fontSize:16,color:C.text,fontWeight:700,marginTop:4,lineHeight:1.25}}>{m.n.replace(/^Post-LISS · /,"Post-cardio · ")}</div>
+    </div>
+    <div style={{textAlign:"right",flexShrink:0}}>
+     <div style={{fontFamily:"var(--display)",fontSize:30,fontWeight:800,color:C.goldL,lineHeight:1}}>{m.kcal}</div>
+     <div style={{fontSize:13,color:C.muted}}>kcal</div>
+    </div>
+   </div>
+   <div style={{fontSize:13,color:C.muted,marginTop:6}}>{m.prot} g proteína, {m.carb} carbos</div>
+   <div style={{marginTop:8,display:"grid",gap:3}}>
+    {m.ings.map((g,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",gap:10,fontSize:14,color:C.text,lineHeight:1.45}}><span>{g.n}</span><span style={{color:C.muted,flexShrink:0}}>{g.q}</span></div>)}
+   </div>
+  </div>
+ );
+}
+
 function App(){
  const [di,setDi]=useState(0);
  const [showAlert,setShowAlert]=useState(true);
@@ -1006,11 +1036,11 @@ function App(){
    )}
 
    {/* NUTRITION */}
-   {tab==="nutrition"&&(
+   {tab==="nutrition"&&(()=>{const pd=PLAN[PLAN_IDX[di]];return(
     <div key={`nutrition-${di}`} className="fade" style={{padding:"16px"}}>
      <h2 style={{fontFamily:"var(--display)",fontSize:36,fontWeight:800,lineHeight:1,color:C.text}}>{day.dia}: carbos {day.carbType.toLowerCase()}</h2>
      <div style={{display:"flex",gap:8,margin:"14px 0 20px"}}>
-      {[["Proteína",`${day.pro} g`,C.teal],["Carbos",`${day.carbs} g`,C.blue],["Grasa",`${day.fat} g`,C.gold],["Energía",`${day.kcal}`,C.goldL]].map(([l,v,c])=>(
+      {[["Proteína",`${pd.prot} g`,C.teal],["Carbos",`${pd.carbs} g`,C.blue],["Energía",pd.kcal.toLocaleString("en-US"),C.goldL],["Consumo",`Q${Math.round(pd.cost)}`,C.green]].map(([l,v,c])=>(
        <div key={l} style={{flex:1,background:C.card,borderRadius:16,padding:"12px 4px",textAlign:"center"}}>
         <div style={{fontFamily:"var(--display)",fontSize:28,color:c,fontWeight:800,lineHeight:1}}>{v}</div>
         <div style={{fontSize:13,color:C.muted,marginTop:4}}>{l}</div>
@@ -1018,22 +1048,20 @@ function App(){
       ))}
      </div>
      <div style={GRID}>
-     {day.meals.map((m,i)=>(
-      <MealCard key={`${di}-${i}`} m={m} dayId={di}/>
-     ))}
+      {pd.meals.map((m,i)=><PlanMeal key={`${di}-${i}`} m={m}/>)}
      </div>
-     <section style={{background:`${C.red}18`,borderRadius:18,padding:"16px",marginTop:14}}>
-      <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.red,lineHeight:1.05}}>Cena sin carbohidratos, los 7 días</h2>
-      <div style={{fontSize:14,color:C.text,lineHeight:1.65,marginTop:6}}>Sin arroz, tortilla, camote, pan ni fruta. Con la insulina al mínimo, el cuerpo quema grasa durante 7 u 8 horas de la noche.</div>
+     <section style={{background:`${C.purple}18`,borderRadius:18,padding:"16px",marginTop:14}}>
+      <h2 style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.purple,lineHeight:1.05}}>Caseína nocturna, 21:30</h2>
+      <div style={{fontSize:14,color:C.text,lineHeight:1.65,marginTop:6}}>200 g de queso cottage, 28 g de proteína. La caseína se digiere despacio y protege el músculo durante el sueño. Tómala 30 minutos antes del ZMA y la ashwagandha.</div>
      </section>
-    </div>
-   )}
+     <div style={{fontSize:12,color:C.muted,marginTop:12,lineHeight:1.5}}>Plan de 7 días. Los suplementos del shake (proteína, creatina) están incluidos en la lista de ingredientes.</div>
+    </div>);})()}
 
    {/* WEEK */}
    {tab==="week"&&(
     <div className="fade" style={{padding:"16px"}}>
      <h2 style={{fontFamily:"var(--display)",fontSize:40,fontWeight:800,lineHeight:1,color:C.text}}>Semana tipo</h2>
-     <div style={{fontSize:14,color:C.muted,margin:"6px 0 16px",lineHeight:1.55}}>4 días de gym, 2 de cardio suave y 1 de descanso. Tres días con pocos carbohidratos, unas 14,400 kcal por semana, y HIIT solo después de Upper.</div>
+     <div style={{fontSize:14,color:C.muted,margin:"6px 0 16px",lineHeight:1.55}}>4 días de gym, 2 de cardio suave y 1 de descanso. Unas {(Math.round(WEEK_KCAL/100)*100).toLocaleString("en-US")} kcal por semana, más de 230 g de proteína en los días de gym, y HIIT solo después de Upper.</div>
      <div style={GRID}>
      {WEEKLY.map((d,i)=>{
       const cc=d.carb==="ALTO"?C.green:d.carb==="BAJO"?C.orange:C.blue;
@@ -1041,15 +1069,15 @@ function App(){
       <div key={i} style={{display:"flex",alignItems:"center",gap:14,background:C.card,borderRadius:18,padding:"12px 16px 12px 12px",marginBottom:8}}>
        <div style={{...plateCss(d.color,d.tipo==="gym",52),fontSize:22}}>{d.d.charAt(0)+d.d.slice(1).toLowerCase()}</div>
        <div style={{flex:1,minWidth:0}}>
-        <div style={{fontSize:16,color:C.text,fontWeight:700}}>{d.split.charAt(0)+d.split.slice(1).toLowerCase().replace(/liss/i,"cardio suave").replace(/\b([ab])$/,m=>m.toUpperCase())}</div>
+        <div style={{fontSize:16,color:C.text,fontWeight:700}}>{(t=>t.charAt(0).toUpperCase()+t.slice(1))(d.split.toLowerCase().replace(/liss/,"cardio suave").replace(/\b([ab])$/,m=>m.toUpperCase()))}</div>
         <div style={{display:"flex",gap:6,marginTop:5,flexWrap:"wrap"}}>
          <span style={{fontSize:13,padding:"2px 9px",borderRadius:20,color:cc,background:`${cc}20`,fontWeight:700}}>Carbos {d.carb.toLowerCase()}</span>
          {d.tipo==="liss"&&<span style={{fontSize:13,padding:"2px 9px",borderRadius:20,color:C.teal,background:`${C.teal}20`,fontWeight:700}}>L-carnitina 3 g</span>}
         </div>
        </div>
        <div style={{textAlign:"right",flexShrink:0}}>
-        <div style={{fontFamily:"var(--display)",fontSize:28,color:C.goldL,fontWeight:800,lineHeight:1}}>{d.k.toLocaleString("en-US")}</div>
-        <div style={{fontSize:13,color:C.muted}}>{d.h==="—"?"kcal":`kcal, ${d.h}`}</div>
+        <div style={{fontFamily:"var(--display)",fontSize:28,color:C.goldL,fontWeight:800,lineHeight:1}}>{PLAN[i].kcal.toLocaleString("en-US")}</div>
+        <div style={{fontSize:13,color:C.muted}}>{PLAN[i].prot} g prot{d.h==="—"?"":`, ${d.h}`}</div>
        </div>
       </div>);
      })}
