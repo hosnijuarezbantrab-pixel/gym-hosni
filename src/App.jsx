@@ -1,7 +1,7 @@
 
 import {useState,useEffect,useRef,useCallback,useMemo} from "react";
 import {PLAN_DAYS,CAT_ORDER,VER_LABEL,GENERATED,consolidate,mealDetail,fmtQ,fmtQty} from "./shop.js";
-import {Anim,tempoText} from "./anim.jsx";
+import {Anim,tempoText,ytUrl} from "./anim.jsx";
 import {fromLb,fmtLb} from "./units.js";
 import {buildRows,pickRows,toCsv,toMarkdown,toCompact,toPdf,fileOf} from "./progress.js";
 import {weekKey,getSet,saveSet,removeSet,prevSet,weekDone,stats,exportJSON,importJSON,clearAll,askPersist,storageOk} from "./storage.js";
@@ -320,7 +320,8 @@ function Modal({name,tempo,cues=[],color,onClose}){
     <div style={{aspectRatio:"3 / 2",borderRadius:18,overflow:"hidden",border:`1px solid ${C.border}`,maxHeight:"46vh",width:"100%"}}><Anim name={name} color={color} tempo={tempo} big/></div>
     <div style={{fontSize:14,color:C.gold,fontWeight:700,margin:"12px 0 6px"}}>{tempoText(tempo)}</div>
     <ul className="excues">{cues.map((c,i)=><li key={i}>{c}</li>)}</ul>
-    <div style={{fontSize:13,color:C.muted,margin:"10px 0 4px"}}>Esquema de movimiento: sirve para ver el recorrido y el tempo, no sustituye la técnica en vivo.</div>
+    <a href={ytUrl(name)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:48,color:C.teal,fontSize:15,fontWeight:700}}>Ver técnica con una persona real en video ↗</a>
+    <div style={{fontSize:13,color:C.muted,margin:"6px 0 4px"}}>Esquema de movimiento: sirve para ver el recorrido y el tempo, no sustituye la técnica en vivo.</div>
    </div>
   </div>
  );
@@ -511,6 +512,7 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
         <div style={{fontSize:13,color:C.gold,fontWeight:700}}>Tempo</div>
         <div style={{fontSize:14,color:C.text,lineHeight:1.45,marginTop:2}}>{tempoText(tempo)}</div>
         <div style={{fontSize:13,color:C.muted,marginTop:6}}>Toca la animación para verla grande.</div>
+        <a href={ytUrl(cleanName)} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",minHeight:44,marginTop:4,color:C.teal,fontSize:14,fontWeight:700}}>Ver técnica en video ↗</a>
        </div>
        <ul className="excues">{cues.map((c,i)=><li key={i}>{c}</li>)}</ul>
        {ex.v&&ex.v.length>0&&(

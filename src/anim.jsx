@@ -261,7 +261,28 @@ function posAt(tm,time,loopMode){
 const PH=["Excéntrica","Pausa","Concéntrica","Pausa"];
 const reduce=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* Medios reales opcionales: public/media/manifest.json {"slug-del-ejercicio":"archivo.mp4|webp|gif"} */
+export const slug=n=>norm(n).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+let MEDIA=null,mediaP=null;
+function loadMedia(){
+ if(!mediaP)mediaP=fetch(import.meta.env.BASE_URL+"media/manifest.json").then(r=>r.ok?r.json():null).then(j=>{MEDIA=j&&typeof j==="object"?j:{};}).catch(()=>{MEDIA={};});
+ return mediaP;
+}
+export const ytUrl=n=>"https://www.youtube.com/results?search_query="+encodeURIComponent(n+" técnica correcta ejercicio");
+
 export function Anim({name,color="#E0553F",tempo,big=false,style}){
+ const [,bump]=useState(0);
+ useEffect(()=>{if(MEDIA===null)loadMedia().then(()=>bump(x=>x+1));},[]);
+ const mf=MEDIA&&MEDIA[slug(name)];
+ if(mf&&/^[\w.-]+$/.test(mf)){
+  const src=import.meta.env.BASE_URL+"media/"+mf;
+  return /\.(mp4|webm)$/i.test(mf)
+   ?<video src={src} autoPlay muted loop playsInline aria-label={name} style={{width:"100%",height:"100%",objectFit:"contain",background:"#18221E",...style}}/>
+   :<img src={src} alt={name} style={{width:"100%",height:"100%",objectFit:"contain",background:"#18221E",...style}}/>;
+ }
+ return <Sim name={name} color={color} tempo={tempo} big={big} style={style}/>;
+}
+function Sim({name,color,tempo,big,style}){
  const found=animFor(name);
  const ref=useRef(null);
  const [st,setSt]=useState({u:0,ph:3});
