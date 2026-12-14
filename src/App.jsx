@@ -1,9 +1,11 @@
 
 import {useState,useEffect,useRef,useCallback,useMemo} from "react";
 import {PLAN_DAYS,CAT_ORDER,VER_LABEL,GENERATED,consolidate,mealDetail,fmtQ,fmtQty} from "./shop.js";
+import {Anim,tempoText} from "./anim.jsx";
+import {fromLb,fmtLb} from "./units.js";
+import {buildRows,pickRows,toCsv,toMarkdown,toCompact,toPdf,fileOf} from "./progress.js";
 import {weekKey,getSet,saveSet,removeSet,prevSet,weekDone,stats,exportJSON,importJSON,clearAll,askPersist,storageOk} from "./storage.js";
 
-const BASE=import.meta.env.BASE_URL;
 const C={bg:"#141B18",panel:"#1A2420",card:"#202C28",border:"#31423B",
   gold:"#F0C230",goldL:"#F7D766",green:"#3FAE6B",red:"#E0553F",
   blue:"#4C8BE8",orange:"#E88A3A",purple:"#9A7BD8",teal:"#3DB5A8",
@@ -43,71 +45,7 @@ function Barbell({plates,color}){
 const plateCss=(col,filled,size=40)=>({width:size,height:size,borderRadius:"50%",background:filled?col:"transparent",border:`4px solid ${col}`,color:filled?C.bg:col,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--display)",fontSize:size*0.5,fontWeight:800,flexShrink:0,lineHeight:1});
 
 /* ── IMAGES — 34/34 verified 200 OK ── */
-const I={
-  sq:BASE+"img/Smith_Machine_Squat.jpg",
-  ip:BASE+"img/Smith_Machine_Incline_Bench_Press.jpg",
-  lp:BASE+"img/Wide-Grip_Lat_Pulldown.jpg",
-  ht:BASE+"img/Barbell_Hip_Thrust.jpg",
-  pd:BASE+"img/Triceps_Pushdown_-_Rope_Attachment.jpg",
-  oe:BASE+"img/Cable_Rope_Overhead_Triceps_Extension.jpg",
-  fp:BASE+"img/Face_Pull.jpg",
-  rd:BASE+"img/Cable_Rear_Delt_Fly.jpg",
-  dl:BASE+"img/Barbell_Deadlift.jpg",
-  cr:BASE+"img/Seated_Cable_Rows.jpg",
-  sp:BASE+"img/Smith_Machine_Overhead_Shoulder_Press.jpg",
-  rdl:BASE+"img/Romanian_Deadlift.jpg",
-  lc:BASE+"img/Lying_Leg_Curls.jpg",
-  hc:BASE+"img/Cable_Hammer_Curls_-_Rope_Attachment.jpg",
-  cl:BASE+"img/Cable_Seated_Lateral_Raise.jpg",
-  hs:BASE+"img/Hack_Squat.jpg",
-  wl:BASE+"img/Barbell_Walking_Lunge.jpg",
-  cs:BASE+"img/Incline_Bench_Pull.jpg",
-  cf:BASE+"img/Incline_Cable_Flye.jpg",
-  sr:BASE+"img/Bent_Over_One-Arm_Long_Bar_Row.jpg",
-  sc:BASE+"img/Standing_Calf_Raises.jpg",
-  se:BASE+"img/Seated_Calf_Raise.jpg",
-  bp:BASE+"img/Band_Pull_Apart.jpg",
-  gb:BASE+"img/Barbell_Glute_Bridge.jpg",
-  gs:BASE+"img/Goblet_Squat.jpg",
-  dh:BASE+"img/Scapular_Pull-Up.jpg",
-  sa:BASE+"img/Rope_Straight-Arm_Pulldown.jpg",
-  vac:BASE+"img/Stomach_Vacuum.jpg",
-  plk:BASE+"img/Plank.jpg",
-  dbu:BASE+"img/Dead_Bug.jpg",
-  mc:BASE+"img/Mountain_Climbers.jpg",
-  ppl:BASE+"img/Pallof_Press.jpg",
-  llr:BASE+"img/Flat_Bench_Lying_Leg_Raise.jpg",
-  hlr:BASE+"img/Hanging_Leg_Raise.jpg",
-  vdip:BASE+"img/Incline_Dumbbell_Press.jpg",
-  vdif:BASE+"img/Incline_Dumbbell_Flyes.jpg",
-  vdfl:BASE+"img/Dumbbell_Flyes.jpg",
-  vcco:BASE+"img/Cable_Crossover.jpg",
-  vdsp:BASE+"img/Dumbbell_Shoulder_Press.jpg",
-  vltp:BASE+"img/Lying_Triceps_Press.jpg",
-  vtkb:BASE+"img/Tricep_Dumbbell_Kickback.jpg",
-  vebs:BASE+"img/EZ-Bar_Skullcrusher.jpg",
-  vlp2:BASE+"img/Leg_Press.jpg",
-  vdl2:BASE+"img/Dumbbell_Lunges.jpg",
-  vdsu:BASE+"img/Dumbbell_Step_Ups.jpg",
-  vgm: BASE+"img/Good_Morning.jpg",
-  vlsc:BASE+"img/Standing_Leg_Curl.jpg",
-  vsld:BASE+"img/Stiff-Legged_Dumbbell_Deadlift.jpg",
-  vdbc:BASE+"img/Dumbbell_Bicep_Curl.jpg",
-  vpcm:BASE+"img/Preacher_Curl.jpg",
-  vomb:BASE+"img/One-Arm_Dumbbell_Row.jpg",
-  vsap:BASE+"img/Straight-Arm_Dumbbell_Pullover.jpg",
-  vdcr:BASE+"img/Donkey_Calf_Raises.jpg",
-  vgkb:BASE+"img/Glute_Kickback.jpg",
-  vlpw:BASE+"img/Wide-Grip_Lat_Pulldown.jpg",
-  vlpv:BASE+"img/V-Bar_Pulldown.jpg",
-  vccr:BASE+"img/Cable_Crunch.jpg",
-  vcbc:BASE+"img/Standing_Biceps_Cable_Curl.jpg",
-  vsps:BASE+"img/Split_Squat_with_Dumbbells.jpg",
-  vmcp:BASE+"img/Machine_Bench_Press.jpg",
-  vdcn:BASE+"img/Decline_Crunch.jpg",
-  vwcr:BASE+"img/Weighted_Crunches.jpg",
-  lr:BASE+"img/Side_Lateral_Raise.jpg",
-};
+
 
 /* ── UTILS ── */
 const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
@@ -140,25 +78,25 @@ const DAYS=[
  hiit:"Assault Bike · 5 × 60s ON / 60s OFF · RPE 9/10",
  blocks:[
   {name:"ACTIVACIÓN",color:C.muted,time:"04:30",end:"04:36",exercises:[
-   mk("Band Pull-Aparts",I.bp,"Banda en muñecas · escápulas juntas · antídoto al empuje","Escápula",[s("15","—",20,"Banda"),s("15","—",20,"Banda")]),
-   mk("Shoulder CARs",I.dh,"Rotación lenta y controlada por todo el rango · lubricación pre-press","Glenohumeral",[s("5/lado","—",15,"Libre"),s("5/lado","—",15,"Libre")]),
-   mk("Rotación Externa Banda",I.bp,"Codo pegado al costado · 90° fijo · activa el manguito pre-press","Manguito",[s("12/lado","—",20,"Banda ligera"),s("12/lado","—",20,"Banda ligera")]),
+   mk("Band Pull-Aparts",null,"Banda en muñecas · escápulas juntas · antídoto al empuje","Escápula",[s("15","—",20,"Banda"),s("15","—",20,"Banda")]),
+   mk("Shoulder CARs",null,"Rotación lenta y controlada por todo el rango · lubricación pre-press","Glenohumeral",[s("5/lado","—",15,"Libre"),s("5/lado","—",15,"Libre")]),
+   mk("Rotación Externa Banda",null,"Codo pegado al costado · 90° fijo · activa el manguito pre-press","Manguito",[s("12/lado","—",20,"Banda ligera"),s("12/lado","—",20,"Banda ligera")]),
   ]},
   {name:"PECHO SUPERIOR — ANCLA",color:C.blue,time:"04:36",end:"04:50",exercises:[
-   mk("Smith Incline Press ★",I.ip,"ANCLA · banco máx 35° · wrist wraps · empuja el techo con el talón de la palma · codos 45° del torso · META: +2.5kg o +1 rep vs semana anterior",[s("12","2-0-1",90,"Calentamiento 50%"),s("8","3-1-1",90,"Fuerza 80%"),s("10","3-1-1",90,"Hipertrofia 75%"),s("12","3-1-1",90,"Volumen 70%")],true,"Pecho Clavicular",[{n:"Press Inclinado Mancuernas",e:"🏋️",img:I.vdip,t:"Mayor rango de movimiento · activa estabilizadores del hombro · idéntico resultado al Smith"},{n:"Cable Fly Low-to-High + Press",e:"📡",img:I.vcco,t:"Cable crossover cambia el ángulo de ataque · mayor tensión constante en pecho clavicular"}]),
-   mk("Cable Fly Low-to-High",I.cf,"Rope en muñecas · de los bolsillos hasta aplaudir frente a la cara · 2s ISO en el cruce",[s("15","3-1-2",60,"Moderada"),s("15","3-1-2",60,"Moderada"),s("12","3-1-2",45,"Fallo + Hold 2s")],false,"Pecho Clavicular",[{n:"Apertura Inclinada Mancuernas",e:"🏋️",img:I.vdif,t:"Sin cables · mayor estiramiento en la fase excéntrica · excelente si no hay polea"},{n:"Apertura Plana Mancuernas",e:"🏋️",img:I.vdfl,t:"Opción clásica en banco plano · mismo aislamiento del pecho · más fácil de controlar"}]),
+   mk("Smith Incline Press ★",null,"ANCLA · banco máx 35° · wrist wraps · empuja el techo con el talón de la palma · codos 45° del torso · META: +5 lb o +1 rep vs semana anterior",[s("12","2-0-1",90,"Calentamiento 50%"),s("8","3-1-1",90,"Fuerza 80%"),s("10","3-1-1",90,"Hipertrofia 75%"),s("12","3-1-1",90,"Volumen 70%")],true,"Pecho Clavicular",[{n:"Press Inclinado Mancuernas",e:"🏋️",img:null,t:"Mayor rango de movimiento · activa estabilizadores del hombro · idéntico resultado al Smith"},{n:"Cable Fly Low-to-High + Press",e:"📡",img:null,t:"Cable crossover cambia el ángulo de ataque · mayor tensión constante en pecho clavicular"}]),
+   mk("Cable Fly Low-to-High",null,"Rope en muñecas · de los bolsillos hasta aplaudir frente a la cara · 2s ISO en el cruce",[s("15","3-1-2",60,"Moderada"),s("15","3-1-2",60,"Moderada"),s("12","3-1-2",45,"Fallo + Hold 2s")],false,"Pecho Clavicular",[{n:"Apertura Inclinada Mancuernas",e:"🏋️",img:null,t:"Sin cables · mayor estiramiento en la fase excéntrica · excelente si no hay polea"},{n:"Apertura Plana Mancuernas",e:"🏋️",img:null,t:"Opción clásica en banco plano · mismo aislamiento del pecho · más fácil de controlar"}]),
   ]},
   {name:"ESPALDA VERTICAL — FUERZA",color:C.green,time:"04:50",end:"04:59",exercises:[
-   mk("Lat Pulldown Agarre Ancho + Straps",I.vlpw,"JALÓN DE FUERZA · agarre pronado 1.5× el ancho de hombros · straps antes de cerrar los dedos · codos hacia los bolsillos · pecho a la barra sin balancear · excéntrica 3s · el jueves se hace el volumen con agarre neutro: NO es duplicado",[s("8","3-1-1",90,"80% pesado"),s("10","3-1-1",90,"75%"),s("10","3-1-1",75,"75% + 3 parciales")],false,"Dorsal Ancho (fuerza)",[{n:"Dominadas con Asistencia (Assisted Pull-Up)",e:"🏋️",img:I.lp,t:"El jalón más completo para el dorsal · máquina asistida o banda · si no hay polea"},{n:"Jalón Supino Agarre Invertido",e:"📡",img:I.lp,t:"Mismo cable · palmas hacia ti · más bíceps y dorsal inferior"}]),
+   mk("Lat Pulldown Agarre Ancho + Straps",null,"JALÓN DE FUERZA · agarre pronado 1.5× el ancho de hombros · straps antes de cerrar los dedos · codos hacia los bolsillos · pecho a la barra sin balancear · excéntrica 3s · el jueves se hace el volumen con agarre neutro: NO es duplicado",[s("8","3-1-1",90,"80% pesado"),s("10","3-1-1",90,"75%"),s("10","3-1-1",75,"75% + 3 parciales")],false,"Dorsal Ancho (fuerza)",[{n:"Dominadas con Asistencia (Assisted Pull-Up)",e:"🏋️",img:null,t:"El jalón más completo para el dorsal · máquina asistida o banda · si no hay polea"},{n:"Jalón Supino Agarre Invertido",e:"📡",img:null,t:"Mismo cable · palmas hacia ti · más bíceps y dorsal inferior"}]),
   ]},
   {name:"DELTOIDES 3D",color:C.purple,time:"04:59",end:"05:19",exercises:[
-   mk("Smith Shoulder Press + Drop",I.sp,"Drop en set 3: fallo → -40% → fallo · trapecios NO suben durante todo el movimiento",[s("10","3-1-1",90,"Alta"),s("12","3-1-1",90,"Alta"),s("12+drop","3-1-1",90,"Drop -40%","Drop al fallo inmediato")],false,"Deltoides Anterior",[{n:"Press de Hombros Mancuernas",e:"🏋️",img:I.vdsp,t:"Cada brazo trabaja independiente · corrige desbalances · rango más natural del hombro"},{n:"Arnold Press con Mancuernas",e:"🏋️",img:I.vdsp,t:"Rotación del antebrazo cubre las 3 cabezas del deltoides en 1 solo movimiento"}]),
-   mk("Cable Lateral → DB Lateral SS",I.cl,"SUPERSET sin descanso · cable lateral (15/lado) → DB lateral palm-cup (20) inmediato",[s("15/lado","2-0-1",45,"Superset"),s("15/lado","2-0-1",45,"Superset"),s("15/lado","2-0-1",45,"Superset"),s("15/lado","2-0-1",45,"Superset + fallo")],false,"Deltoides Lateral",[{n:"Elevaciones Laterales Mancuernas Bilateral",e:"🏋️",img:I.lr,t:"Sin cable · el clásico · misma activación del deltoides lateral · más fácil de progresar"},{n:"Elevaciones con Banda (1 brazo)",e:"🎽",img:I.bp,t:"Banda pisada con el pie · tensión constante desde abajo · excelente si no hay mancuernas"}]),
-   mk("Face Pull Cuerda",I.fp,"INAMOVIBLE · cuerda en muñecas · codos altos paralelos al suelo · 2s SQUEEZE al final de cada rep · protege el manguito siempre",[s("15","2-1-2",60,"Ligera-media"),s("15","2-1-2",60,"Ligera-media")],false,"Manguito / Deltoides Post.",[{n:"Remo en W con Mancuernas (banco inclinado)",e:"🏋️",img:I.cs,t:"Sin cables · banco inclinado boca abajo + mancuernas a los lados · mismo patrón de movimiento"},{n:"Rotación Externa con Banda",e:"🎽",img:I.bp,t:"La opción más accesible · en casa o viajes con banda · protege manguito rotador igual"}]),
+   mk("Smith Shoulder Press + Drop",null,"Drop en set 3: fallo → -40% → fallo · trapecios NO suben durante todo el movimiento",[s("10","3-1-1",90,"Alta"),s("12","3-1-1",90,"Alta"),s("12+drop","3-1-1",90,"Drop -40%","Drop al fallo inmediato")],false,"Deltoides Anterior",[{n:"Press de Hombros Mancuernas",e:"🏋️",img:null,t:"Cada brazo trabaja independiente · corrige desbalances · rango más natural del hombro"},{n:"Arnold Press con Mancuernas",e:"🏋️",img:null,t:"Rotación del antebrazo cubre las 3 cabezas del deltoides en 1 solo movimiento"}]),
+   mk("Cable Lateral → DB Lateral SS",null,"SUPERSET sin descanso · cable lateral (15/lado) → DB lateral palm-cup (20) inmediato",[s("15/lado","2-0-1",45,"Superset"),s("15/lado","2-0-1",45,"Superset"),s("15/lado","2-0-1",45,"Superset"),s("15/lado","2-0-1",45,"Superset + fallo")],false,"Deltoides Lateral",[{n:"Elevaciones Laterales Mancuernas Bilateral",e:"🏋️",img:null,t:"Sin cable · el clásico · misma activación del deltoides lateral · más fácil de progresar"},{n:"Elevaciones con Banda (1 brazo)",e:"🎽",img:null,t:"Banda pisada con el pie · tensión constante desde abajo · excelente si no hay mancuernas"}]),
+   mk("Face Pull Cuerda",null,"INAMOVIBLE · cuerda en muñecas · codos altos paralelos al suelo · 2s SQUEEZE al final de cada rep · protege el manguito siempre",[s("15","2-1-2",60,"Ligera-media"),s("15","2-1-2",60,"Ligera-media")],false,"Manguito / Deltoides Post.",[{n:"Remo en W con Mancuernas (banco inclinado)",e:"🏋️",img:null,t:"Sin cables · banco inclinado boca abajo + mancuernas a los lados · mismo patrón de movimiento"},{n:"Rotación Externa con Banda",e:"🎽",img:null,t:"La opción más accesible · en casa o viajes con banda · protege manguito rotador igual"}]),
   ]},
   {name:"TRÍCEPS + BÍCEPS",color:C.teal,time:"05:19",end:"05:31",exercises:[
-   mk("Rope Pushdown",I.pd,"Cuerda en muñecas · codos pegados y fijos al cuerpo · separar las manos al fondo · contraer al fondo",[s("15","2-1-1",60,"Alta"),s("15","2-1-1",60,"Alta"),s("15","2-1-1",60,"Fallo")],false,"Tríceps Lateral",[{n:"Skull Crusher (Lying Triceps Press)",e:"🏋️",img:I.vltp,t:"Mayor énfasis en la cabeza larga del tríceps · mejor estiramiento · más masa = este ejercicio"},{n:"Kickback de Tríceps con Mancuerna",e:"🏋️",img:I.vtkb,t:"Aislamiento total al final del rango · perfecto para el pump de cierre sin necesitar polea"}]),
-   mk("Cable Curl Barra Recta",I.vcbc,"Barra recta o EZ en polea baja · codos pegados y fijos · sube sin mecer el cuerpo · 1s de contracción arriba · excéntrica 3s · palm-only si el índice molesta · da al bíceps frecuencia 2× con el jueves",[s("12","3-1-1",60,"Alta"),s("12","3-1-1",60,"Fallo")],false,"Bíceps (cabeza larga)",[{n:"Curl Mancuernas Alternas",e:"🏋️",img:I.vdbc,t:"Sin polea · supinación al subir · mismo bíceps · más portable"},{n:"Preacher Curl en Máquina",e:"🤖",img:I.vpcm,t:"Aísla el bíceps sin trampa de cuerpo · ideal para el set de fallo"}]),
+   mk("Rope Pushdown",null,"Cuerda en muñecas · codos pegados y fijos al cuerpo · separar las manos al fondo · contraer al fondo",[s("15","2-1-1",60,"Alta"),s("15","2-1-1",60,"Alta"),s("15","2-1-1",60,"Fallo")],false,"Tríceps Lateral",[{n:"Skull Crusher (Lying Triceps Press)",e:"🏋️",img:null,t:"Mayor énfasis en la cabeza larga del tríceps · mejor estiramiento · más masa = este ejercicio"},{n:"Kickback de Tríceps con Mancuerna",e:"🏋️",img:null,t:"Aislamiento total al final del rango · perfecto para el pump de cierre sin necesitar polea"}]),
+   mk("Cable Curl Barra Recta",null,"Barra recta o EZ en polea baja · codos pegados y fijos · sube sin mecer el cuerpo · 1s de contracción arriba · excéntrica 3s · palm-only si el índice molesta · da al bíceps frecuencia 2× con el jueves",[s("12","3-1-1",60,"Alta"),s("12","3-1-1",60,"Fallo")],false,"Bíceps (cabeza larga)",[{n:"Curl Mancuernas Alternas",e:"🏋️",img:null,t:"Sin polea · supinación al subir · mismo bíceps · más portable"},{n:"Preacher Curl en Máquina",e:"🤖",img:null,t:"Aísla el bíceps sin trampa de cuerpo · ideal para el set de fallo"}]),
   ]},
  ],
  meals:[
@@ -177,22 +115,22 @@ const DAYS=[
  hiit:"",
  blocks:[
   {name:"ACTIVACIÓN",color:C.muted,time:"04:30",end:"04:35",exercises:[
-   mk("Leg Swings × 4 dir.",I.gb,"Frente/atrás + lateral · mano en la pared · lubricación articular de cadera","Cadera",[s("12/pierna","—",15,"Libre")]),
-   mk("Glute Bridge",I.gb,"2s pausa en la cima · empuja con los talones · activa el glúteo antes del Squat","Glúteo",[s("15","—",20,"Corporal"),s("15","—",20,"Corporal")]),
-   mk("Goblet Squat",I.gs,"Profundidad máxima · abre la cadera · activa el patrón motor del squat","Cadera / Rodilla",[s("10","—",20,"5-10 kg")]),
+   mk("Leg Swings × 4 dir.",null,"Frente/atrás + lateral · mano en la pared · lubricación articular de cadera","Cadera",[s("12/pierna","—",15,"Libre")]),
+   mk("Glute Bridge",null,"2s pausa en la cima · empuja con los talones · activa el glúteo antes del Squat","Glúteo",[s("15","—",20,"Corporal"),s("15","—",20,"Corporal")]),
+   mk("Goblet Squat",null,"Profundidad máxima · abre la cadera · activa el patrón motor del squat","Cadera / Rodilla",[s("10","—",20,"10-20 lb")]),
   ]},
   {name:"CUÁDRICEPS — ANCLA PRINCIPAL",color:C.orange,time:"04:35",end:"05:00",exercises:[
-   mk("Smith Machine Squat ★",I.sq,"ANCLA · empuja el suelo lejos · rodillas siguen los pies · profundidad mínima muslos paralelos al suelo",[s("12","2-0-1",120,"Calentamiento 40%"),s("8","3-1-1",120,"Activación 70%"),s("5","3-2-1",120,"FUERZA PAUSA 85% — 2s abajo"),s("10","3-1-1",90,"Hipertrofia 75%"),s("12","3-1-1",90,"Volumen 65%"),s("15","2-0-1",90,"Pump 50%")],true,"Cuádriceps / Glúteo",[{n:"Leg Press 45° (Prensa de Piernas)",e:"🤖",img:I.vlp2,t:"Si no hay Smith · carga máxima posible · segura para entrenar solo · progresión sin límite"},{n:"Goblet Squat con Mancuerna",e:"🏋️",img:I.gs,t:"Sin máquinas · patrón de movimiento idéntico · más core activo · ideal para técnica"}]),
-   mk("Hack Squat + Drop",I.hs,"Pies arriba en la plataforma · mayor activación vasto externo · drop -30% set final",[s("10","3-1-1",90,"Alta"),s("12","3-1-1",90,"Alta"),s("12","3-1-1",90,"Alta"),s("12+drop","3-1-1",90,"Drop -30%","Bajar -30% al fallo")],false,"Vasto Externo",[{n:"Leg Press Pies Altos en la Plataforma",e:"🤖",img:I.vlp2,t:"Misma máquina leg press · pies arriba = mayor activación de glúteo e isquios"},{n:"Lunges con Mancuernas",e:"🏋️",img:I.vdl2,t:"Sin hack squat · unilateral · mayor activación de estabilizadores · idéntico efecto metabólico"}]),
-   mk("Smith Split Squat ★",I.vsps,"Barra sobre trapecios · pie trasero atrás y delantero adelante · ESTÁTICO: el Smith tiene recorrido fijo y no se puede caminar · baja vertical hasta que la rodilla trasera casi toque el suelo · empuja con el talón delantero · mismas series por pierna",[s("12/pierna","2-1-1",75,"30-40%"),s("12/pierna","2-1-1",75,"30-40%"),s("12/pierna","2-1-1",75,"30-40%")],true,"Cuádriceps / Glúteo Unilateral",[{n:"Step-Up con Mancuernas (cajón)",e:"🏋️",img:I.vdsu,t:"Cajón 40-50 cm · mismo patrón unilateral · más énfasis en glúteo"},{n:"Lunges Caminando con Mancuernas",e:"🏋️",img:I.vdl2,t:"Aquí sí se camina · más estabilizadores · mismo cuádriceps"}]),
+   mk("Smith Machine Squat ★",null,"ANCLA · empuja el suelo lejos · rodillas siguen los pies · profundidad mínima muslos paralelos al suelo",[s("12","2-0-1",120,"Calentamiento 40%"),s("8","3-1-1",120,"Activación 70%"),s("5","3-2-1",120,"FUERZA PAUSA 85% — 2s abajo"),s("10","3-1-1",90,"Hipertrofia 75%"),s("12","3-1-1",90,"Volumen 65%"),s("15","2-0-1",90,"Pump 50%")],true,"Cuádriceps / Glúteo",[{n:"Leg Press 45° (Prensa de Piernas)",e:"🤖",img:null,t:"Si no hay Smith · carga máxima posible · segura para entrenar solo · progresión sin límite"},{n:"Goblet Squat con Mancuerna",e:"🏋️",img:null,t:"Sin máquinas · patrón de movimiento idéntico · más core activo · ideal para técnica"}]),
+   mk("Hack Squat + Drop",null,"Pies arriba en la plataforma · mayor activación vasto externo · drop -30% set final",[s("10","3-1-1",90,"Alta"),s("12","3-1-1",90,"Alta"),s("12","3-1-1",90,"Alta"),s("12+drop","3-1-1",90,"Drop -30%","Bajar -30% al fallo")],false,"Vasto Externo",[{n:"Leg Press Pies Altos en la Plataforma",e:"🤖",img:null,t:"Misma máquina leg press · pies arriba = mayor activación de glúteo e isquios"},{n:"Lunges con Mancuernas",e:"🏋️",img:null,t:"Sin hack squat · unilateral · mayor activación de estabilizadores · idéntico efecto metabólico"}]),
+   mk("Smith Split Squat ★",null,"Barra sobre trapecios · pie trasero atrás y delantero adelante · ESTÁTICO: el Smith tiene recorrido fijo y no se puede caminar · baja vertical hasta que la rodilla trasera casi toque el suelo · empuja con el talón delantero · mismas series por pierna",[s("12/pierna","2-1-1",75,"30-40%"),s("12/pierna","2-1-1",75,"30-40%"),s("12/pierna","2-1-1",75,"30-40%")],true,"Cuádriceps / Glúteo Unilateral",[{n:"Step-Up con Mancuernas (cajón)",e:"🏋️",img:null,t:"Cajón 40-50 cm · mismo patrón unilateral · más énfasis en glúteo"},{n:"Lunges Caminando con Mancuernas",e:"🏋️",img:null,t:"Aquí sí se camina · más estabilizadores · mismo cuádriceps"}]),
   ]},
   {name:"GEMELOS",color:C.teal,time:"05:00",end:"05:09",exercises:[
-   mk("Standing Calf Raise",I.sc,"Talón baja al MÁXIMO antes de subir · 1s de pausa en el estiramiento · rango completo siempre · 5 series aquí + 5 de sóleo el viernes = 10 por semana",[s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Fallo")],false,"Gastrocnemio",[{n:"Calf Raise en Escalón con Mancuerna",e:"🏋️",img:I.sc,t:"Escalón + 1 mancuerna = mayor rango que la máquina · sin costo"},{n:"Donkey Calf Raise",e:"💪",img:I.vdcr,t:"Cadera flexionada aísla el gastrocnemio al máximo"}]),
+   mk("Standing Calf Raise",null,"Talón baja al MÁXIMO antes de subir · 1s de pausa en el estiramiento · rango completo siempre · 5 series aquí + 5 de sóleo el viernes = 10 por semana",[s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Moderada"),s("20","3-1-2",45,"Fallo")],false,"Gastrocnemio",[{n:"Calf Raise en Escalón con Mancuerna",e:"🏋️",img:null,t:"Escalón + 1 mancuerna = mayor rango que la máquina · sin costo"},{n:"Donkey Calf Raise",e:"💪",img:null,t:"Cadera flexionada aísla el gastrocnemio al máximo"}]),
   ]},
   {name:"CORE (sin HIIT hoy)",color:C.red,time:"05:09",end:"05:19",exercises:[
-   mk("Vacuum Abdominal",I.vac,"Exhala TODO el aire · mete el ombligo hacia la columna · mantén 30s · PRIORIDAD: grasa troncal +1.6% en oct · hacer también en LISS y descanso· reduce perímetro abdominal con práctica consistente","Transverso Abdominal",[s("30s","—",30,"Contracción máxima"),s("30s","—",30,"Contracción máxima")],[{n:"Hollow Body Hold",e:"🧘",img:I.plk,t:"Progresión natural del vacuum · activa toda la pared abdominal · más desafiante"},{n:"Contracción Isométrica en Postura",e:"🪑",img:I.plk,t:"Sentado erguido · exhalar completamente · contraer navel a columna · mantener 20s"}]),
-   mk("Dead Bug",I.dbu,"Espalda baja pegada al suelo SIEMPRE · extiende brazo y pierna opuestos · sin arquear la espalda","Core Anti-extensión",[s("10/lado","—",45,"Lento y controlado"),s("10/lado","—",45,"Lento y controlado")],[{n:"Bird Dog en Cuadrupedia",e:"🧘",img:I.dh,t:"Base del Dead Bug · mismo anti-extensión · más fácil · perfecto para empezar el patrón"},{n:"Plancha con Toque de Hombro",e:"🧘",img:I.plk,t:"Anti-rotación + anti-extensión combinados · progresión directa hacia Dead Bug"}]),
-   mk("Cable Crunch",I.vccr,"FLEXIÓN CON CARGA · de rodillas, cuerda junto a la frente · redondea la columna llevando los codos hacia las rodillas (el trabajo es la flexión, no tirar con los brazos) · exhala al bajar · 1s apretando · único core con sobrecarga progresiva del plan",[s("12","2-1-2",60,"Moderada-alta"),s("12","2-1-2",60,"Fallo")],false,"Recto Abdominal",[{n:"Crunch Declinado con Disco",e:"🏋️",img:I.vdcn,t:"Banco declinado + disco al pecho · flexión con carga sin polea"},{n:"Crunch con Peso en el Suelo",e:"🏋️",img:I.vwcr,t:"Mancuerna sobre el pecho · la opción más simple y portable"}]),
+   mk("Vacuum Abdominal",null,"Exhala TODO el aire · mete el ombligo hacia la columna · mantén 30s · PRIORIDAD: grasa troncal +1.6% en oct · hacer también en LISS y descanso· reduce perímetro abdominal con práctica consistente","Transverso Abdominal",[s("30s","—",30,"Contracción máxima"),s("30s","—",30,"Contracción máxima")],[{n:"Hollow Body Hold",e:"🧘",img:null,t:"Progresión natural del vacuum · activa toda la pared abdominal · más desafiante"},{n:"Contracción Isométrica en Postura",e:"🪑",img:null,t:"Sentado erguido · exhalar completamente · contraer navel a columna · mantener 20s"}]),
+   mk("Dead Bug",null,"Espalda baja pegada al suelo SIEMPRE · extiende brazo y pierna opuestos · sin arquear la espalda","Core Anti-extensión",[s("10/lado","—",45,"Lento y controlado"),s("10/lado","—",45,"Lento y controlado")],[{n:"Bird Dog en Cuadrupedia",e:"🧘",img:null,t:"Base del Dead Bug · mismo anti-extensión · más fácil · perfecto para empezar el patrón"},{n:"Plancha con Toque de Hombro",e:"🧘",img:null,t:"Anti-rotación + anti-extensión combinados · progresión directa hacia Dead Bug"}]),
+   mk("Cable Crunch",null,"FLEXIÓN CON CARGA · de rodillas, cuerda junto a la frente · redondea la columna llevando los codos hacia las rodillas (el trabajo es la flexión, no tirar con los brazos) · exhala al bajar · 1s apretando · único core con sobrecarga progresiva del plan",[s("12","2-1-2",60,"Moderada-alta"),s("12","2-1-2",60,"Fallo")],false,"Recto Abdominal",[{n:"Crunch Declinado con Disco",e:"🏋️",img:null,t:"Banco declinado + disco al pecho · flexión con carga sin polea"},{n:"Crunch con Peso en el Suelo",e:"🏋️",img:null,t:"Mancuerna sobre el pecho · la opción más simple y portable"}]),
   ]},
  ],
  meals:[
@@ -211,25 +149,25 @@ const DAYS=[
  hiit:"Remo Máquina · 5 × 60s ON / 60s OFF · 22-26 pal/min",
  blocks:[
   {name:"ACTIVACIÓN",color:C.muted,time:"04:30",end:"04:35",exercises:[
-   mk("Dead Hang Pasivo",I.dh,"Straps · índice libre · la gravedad abre la escápula completamente · movilidad espinal pre-Deadlift","Escápula / Columna",[s("25s","—",20,"Peso corporal"),s("25s","—",20,"Peso corporal")]),
-   mk("Band Pull-Aparts",I.bp,"Activa retractores escapulares antes de las grandes jaladas del día","Retractores",[s("15","—",20,"Banda"),s("15","—",20,"Banda")]),
-   mk("Goblet Squat Lento",I.gs,"Movilidad lumbar y torácica · Cat-Cow opcional → Goblet · profundidad máxima","Cadera / Columna",[s("10","—",20,"5-10 kg")]),
-   mk("Curl Banda — Rehab Brazo Der.",I.vdbc,"⚠️ CORRECCIÓN 15/oct: brazo der 11.1% grasa vs 7.9% izq · pisar banda con pie der · 4 dedos sin índice · curl 2-0-2 · hacer AMBOS brazos","Bíceps / Asimetría",[s("15","2-0-2",30,"Izq primero"),s("15","2-0-2",30,"Izq → Der"),s("15","2-0-2",30,"Fallo suave")]),
+   mk("Dead Hang Pasivo",null,"Straps · índice libre · la gravedad abre la escápula completamente · movilidad espinal pre-Deadlift","Escápula / Columna",[s("25s","—",20,"Peso corporal"),s("25s","—",20,"Peso corporal")]),
+   mk("Band Pull-Aparts",null,"Activa retractores escapulares antes de las grandes jaladas del día","Retractores",[s("15","—",20,"Banda"),s("15","—",20,"Banda")]),
+   mk("Goblet Squat Lento",null,"Movilidad lumbar y torácica · Cat-Cow opcional → Goblet · profundidad máxima","Cadera / Columna",[s("10","—",20,"10-20 lb")]),
+   mk("Curl Banda — Rehab Brazo Der.",null,"⚠️ CORRECCIÓN 15/oct: brazo der 11.1% grasa vs 7.9% izq · pisar banda con pie der · 4 dedos sin índice · curl 2-0-2 · hacer AMBOS brazos","Bíceps / Asimetría",[s("15","2-0-2",30,"Izq primero"),s("15","2-0-2",30,"Izq → Der"),s("15","2-0-2",30,"Fallo suave")]),
   ]},
   {name:"POTENCIA — ANCLA DEL CICLO",color:C.red,time:"04:35",end:"04:50",exercises:[
-   mk("Deadlift Convencional Smith ★",I.dl,"ANCLA · DEAD-STOP: bajar y SOLTAR la barra en cada rep · reset completo · escápulas retraídas · barra en el medio del pie · empuja el suelo lejos · straps sets 2-5",[s("8","2-0-1",120,"Calentamiento 50%"),s("5","3-1-1",180,"Activación 70%"),s("5","3-1-1",180,"FUERZA 85%"),s("5","3-1-1",180,"FUERZA 85%")],true,"Cadena Posterior Completa",[{n:"Peso Muerto Mancuernas (sumo o convencional)",e:"🏋️",img:I.dl,t:"Si no hay Smith · posición sumo con 2 mancuernas · misma cadena posterior · más ROM"},{n:"Buenos Días (Good Morning)",e:"🏋️",img:I.vgm,t:"Hip-hinge sin cargar la espalda baja tanto · gran énfasis en erector + isquios · precursor del DL"}]),
+   mk("Deadlift Convencional Smith ★",null,"ANCLA · DEAD-STOP: bajar y SOLTAR la barra en cada rep · reset completo · escápulas retraídas · barra en el medio del pie · empuja el suelo lejos · straps sets 2-5",[s("8","2-0-1",120,"Calentamiento 50%"),s("5","3-1-1",180,"Activación 70%"),s("5","3-1-1",180,"FUERZA 85%"),s("5","3-1-1",180,"FUERZA 85%")],true,"Cadena Posterior Completa",[{n:"Peso Muerto Mancuernas (sumo o convencional)",e:"🏋️",img:null,t:"Si no hay Smith · posición sumo con 2 mancuernas · misma cadena posterior · más ROM"},{n:"Buenos Días (Good Morning)",e:"🏋️",img:null,t:"Hip-hinge sin cargar la espalda baja tanto · gran énfasis en erector + isquios · precursor del DL"}]),
   ]},
   {name:"JALÓN NEUTRO + REMO",color:C.purple,time:"04:50",end:"05:05",exercises:[
-   mk("Lat Pulldown Neutro (V-Bar) + Straps",I.vlpv,"VOLUMEN · agarre neutro con V-bar · codos pegados a las costillas · estira el dorsal completo arriba · excéntrica 3s · estímulo distinto al del lunes (ancho/pesado)",[s("10","3-1-1",75,"75%"),s("12","3-1-1",75,"70%"),s("12","3-1-1",60,"70% + 3 parciales")],false,"Dorsal Ancho (volumen)",[{n:"Dominadas Neutras con Asistencia",e:"🏋️",img:I.lp,t:"Agarre neutro en barras paralelas · mismo patrón con peso corporal"},{n:"Jalón Unilateral en Polea",e:"📡",img:I.vlpv,t:"Un brazo a la vez · mayor rango y corrige asimetrías"}]),
-   mk("Chest-Supported Row",I.cs,"El pecho NO se despega del respaldo nunca · 100% del trabajo a la espalda media",[s("10","3-1-1",75,"Moderada-alta"),s("12","3-1-1",75,"Alta"),s("10","3-1-1",75,"Alta + pausa-reps")],false,"Romboides / Trapecio Medio",[{n:"Remo Inclinado con Mancuernas",e:"🏋️",img:I.vomb,t:"Sin banco ajustable · mismo aislamiento de la espalda · más libertad de movimiento"},{n:"Remo en Máquina Sentado",e:"🤖",img:I.cr,t:"Si no hay banco inclinado · sin riesgo de compensar · ideal en final de sesión con fatiga alta"}]),
+   mk("Lat Pulldown Neutro (V-Bar) + Straps",null,"VOLUMEN · agarre neutro con V-bar · codos pegados a las costillas · estira el dorsal completo arriba · excéntrica 3s · estímulo distinto al del lunes (ancho/pesado)",[s("10","3-1-1",75,"75%"),s("12","3-1-1",75,"70%"),s("12","3-1-1",60,"70% + 3 parciales")],false,"Dorsal Ancho (volumen)",[{n:"Dominadas Neutras con Asistencia",e:"🏋️",img:null,t:"Agarre neutro en barras paralelas · mismo patrón con peso corporal"},{n:"Jalón Unilateral en Polea",e:"📡",img:null,t:"Un brazo a la vez · mayor rango y corrige asimetrías"}]),
+   mk("Chest-Supported Row",null,"El pecho NO se despega del respaldo nunca · 100% del trabajo a la espalda media",[s("10","3-1-1",75,"Moderada-alta"),s("12","3-1-1",75,"Alta"),s("10","3-1-1",75,"Alta + pausa-reps")],false,"Romboides / Trapecio Medio",[{n:"Remo Inclinado con Mancuernas",e:"🏋️",img:null,t:"Sin banco ajustable · mismo aislamiento de la espalda · más libertad de movimiento"},{n:"Remo en Máquina Sentado",e:"🤖",img:null,t:"Si no hay banco inclinado · sin riesgo de compensar · ideal en final de sesión con fatiga alta"}]),
   ]},
   {name:"PECHO — FRECUENCIA 2×",color:C.blue,time:"05:05",end:"05:14",exercises:[
-   mk("Press Inclinado Mancuernas",I.vdip,"PECHO 2× POR SEMANA · banco 30° · agarre palm-only (4 dedos, sin apretar con el índice) o wraps · baja hasta sentir estiramiento, codos a 45° · 1s de pausa abajo · si el índice duele cambia a máquina o Smith (variantes)",[s("10","3-1-1",90,"Moderada-alta"),s("10","3-1-1",90,"Alta"),s("12","3-1-1",75,"Alta + fallo")],false,"Pecho (frecuencia 2×)",[{n:"Press Inclinado en Máquina",e:"🤖",img:I.vmcp,t:"Sin agarre fino de mancuernas · protege el índice · mismo estímulo en pecho superior"},{n:"Press Inclinado Smith (wraps)",e:"🏋️",img:I.ip,t:"Barra guiada + wrist wraps · la opción más segura con el índice lesionado"}]),
+   mk("Press Inclinado Mancuernas",null,"PECHO 2× POR SEMANA · banco 30° · agarre palm-only (4 dedos, sin apretar con el índice) o wraps · baja hasta sentir estiramiento, codos a 45° · 1s de pausa abajo · si el índice duele cambia a máquina o Smith (variantes)",[s("10","3-1-1",90,"Moderada-alta"),s("10","3-1-1",90,"Alta"),s("12","3-1-1",75,"Alta + fallo")],false,"Pecho (frecuencia 2×)",[{n:"Press Inclinado en Máquina",e:"🤖",img:null,t:"Sin agarre fino de mancuernas · protege el índice · mismo estímulo en pecho superior"},{n:"Press Inclinado Smith (wraps)",e:"🏋️",img:null,t:"Barra guiada + wrist wraps · la opción más segura con el índice lesionado"}]),
   ]},
   {name:"BRAZOS + DELTOIDES POSTERIOR",color:C.teal,time:"05:14",end:"05:34",exercises:[
-   mk("Cable Curl → Hammer Curl SS",I.hc,"Sin descanso entre ejercicios · Cable Curl activa bíceps largo · Hammer activa braquial",[s("15","3-1-1",45,"Superset"),s("15","3-1-1",45,"Superset"),s("15","3-1-1",45,"Superset")],false,"Bíceps / Braquial",[{n:"Curl Mancuernas Alternas + Hammer SS",e:"🏋️",img:I.vdbc,t:"Mismo superset sin polea · mancuernas en ambos · idéntico resultado · más portable"},{n:"Preacher Curl Máquina",e:"🤖",img:I.vpcm,t:"Aísla el bíceps completamente · sin trampa de cuerpo posible · drop sets fáciles"}]),
-   mk("Rear Delt Fly → DB Lateral SS",I.rd,"SUPERSET · Rear Delt (2s ISO) → DB Lateral palm-cup inmediato",[s("15","3-1-2",60,"Superset"),s("15","3-1-2",60,"Superset"),s("12","3-0-1",60,"Fallo Controlado")],false,"Deltoides Posterior + Lateral",[{n:"Reverse Fly Mancuernas en Banco Inclinado",e:"🏋️",img:I.rd,t:"Banco inclinado boca abajo → mismo movimiento que la polea · más rango al final"},{n:"Pájaro Inclinado (Bent-Over Lateral Raise)",e:"🏋️",img:I.rd,t:"De pie inclinado 45° → deltoides posterior bilateral · sin máquinas ni polea"}]),
-   mk("Overhead Extension Cable",I.oe,"Mismo cable · solo girás el cuerpo · cabeza larga activa · 1s tensión antes de extender",[s("12","3-1-1",60,"Media"),s("12","3-1-1",60,"Media"),s("12","3-1-1",60,"Fallo")],false,"Tríceps Cabeza Larga",[{n:"Skullcrusher Barra EZ",e:"🏋️",img:I.vebs,t:"Carga más pesada que el cable · barra EZ reduce estrés en muñecas · máxima masa en tríceps largo"},{n:"Kickback de Tríceps Mancuerna",e:"🏋️",img:I.vtkb,t:"Unilateral · mayor rango al final del movimiento · corrige desbalances entre brazos"}]),
+   mk("Cable Curl → Hammer Curl SS",null,"Sin descanso entre ejercicios · Cable Curl activa bíceps largo · Hammer activa braquial",[s("15","3-1-1",45,"Superset"),s("15","3-1-1",45,"Superset"),s("15","3-1-1",45,"Superset")],false,"Bíceps / Braquial",[{n:"Curl Mancuernas Alternas + Hammer SS",e:"🏋️",img:null,t:"Mismo superset sin polea · mancuernas en ambos · idéntico resultado · más portable"},{n:"Preacher Curl Máquina",e:"🤖",img:null,t:"Aísla el bíceps completamente · sin trampa de cuerpo posible · drop sets fáciles"}]),
+   mk("Rear Delt Fly → DB Lateral SS",null,"SUPERSET · Rear Delt (2s ISO) → DB Lateral palm-cup inmediato",[s("15","3-1-2",60,"Superset"),s("15","3-1-2",60,"Superset"),s("12","3-0-1",60,"Fallo Controlado")],false,"Deltoides Posterior + Lateral",[{n:"Reverse Fly Mancuernas en Banco Inclinado",e:"🏋️",img:null,t:"Banco inclinado boca abajo → mismo movimiento que la polea · más rango al final"},{n:"Pájaro Inclinado (Bent-Over Lateral Raise)",e:"🏋️",img:null,t:"De pie inclinado 45° → deltoides posterior bilateral · sin máquinas ni polea"}]),
+   mk("Overhead Extension Cable",null,"Mismo cable · solo girás el cuerpo · cabeza larga activa · 1s tensión antes de extender",[s("12","3-1-1",60,"Media"),s("12","3-1-1",60,"Media"),s("12","3-1-1",60,"Fallo")],false,"Tríceps Cabeza Larga",[{n:"Skullcrusher Barra EZ",e:"🏋️",img:null,t:"Carga más pesada que el cable · barra EZ reduce estrés en muñecas · máxima masa en tríceps largo"},{n:"Kickback de Tríceps Mancuerna",e:"🏋️",img:null,t:"Unilateral · mayor rango al final del movimiento · corrige desbalances entre brazos"}]),
   ]},
  ],
  meals:[
@@ -248,23 +186,23 @@ const DAYS=[
  hiit:"",
  blocks:[
   {name:"ACTIVACIÓN",color:C.muted,time:"04:30",end:"04:35",exercises:[
-   mk("Leg Swings × 4 dir.",I.gb,"Frente/atrás + lateral · mano en la pared · lubricación de cadera antes del Hip Thrust","Cadera",[s("12/pierna","—",15,"Libre")]),
-   mk("Glute Bridge",I.gb,"2s pausa en la cima · empuja con los talones · pre-activación glúteo antes del Hip Thrust","Glúteo",[s("15","—",20,"Corporal"),s("15","—",20,"Corporal")]),
-   mk("Goblet Squat Lento",I.gs,"Movilidad lumbar · profundidad máxima · activa el patrón motor de cadera","Cadera / Columna",[s("10","—",20,"5-10 kg")]),
+   mk("Leg Swings × 4 dir.",null,"Frente/atrás + lateral · mano en la pared · lubricación de cadera antes del Hip Thrust","Cadera",[s("12/pierna","—",15,"Libre")]),
+   mk("Glute Bridge",null,"2s pausa en la cima · empuja con los talones · pre-activación glúteo antes del Hip Thrust","Glúteo",[s("15","—",20,"Corporal"),s("15","—",20,"Corporal")]),
+   mk("Goblet Squat Lento",null,"Movilidad lumbar · profundidad máxima · activa el patrón motor de cadera","Cadera / Columna",[s("10","—",20,"10-20 lb")]),
   ]},
   {name:"CADENA POSTERIOR — ANCLA",color:C.green,time:"04:35",end:"05:12",exercises:[
-   mk("Hip Thrust Smith ★ 2s ISO",I.ht,"ANCLA · toalla entre barra y cadera · 2s ISO + APRIETA GLÚTEOS AL MÁXIMO en la cima · torso paralelo al suelo siempre · visualizá aplastar algo entre los glúteos",[s("12","2-2-1",90,"Moderada"),s("12","2-2-1",90,"Alta"),s("15","2-2-1",90,"Alta"),s("15","2-2-1",90,"Alta — fallo")],true,"Glúteo Máximo",[{n:"Hip Thrust con Mancuernas",e:"🏋️",img:I.ht,t:"Mancuernas en el pliegue de la cadera · mismo movimiento si no hay Smith · 2s ISO igual"},{n:"Glute Kickback con Cable",e:"📡",img:I.vgkb,t:"Unilateral · énfasis en glúteo mayor · útil para variedad cuando el Hip Thrust no está disponible"}]),
-   mk("RDL Smith + Straps",I.rdl,"Straps completos · EXCÉNTRICA 3s controlada · cadera hacia atrás · tirón en isquios a mitad de espinilla = estiramiento máximo · más daño muscular = más crecimiento",[s("10","3-1-1",90,"Moderada-alta"),s("10","3-1-1",90,"Alta"),s("10","3-1-1",90,"Alta")],false,"Isquiotibiales / Glúteo",[{n:"RDL Mancuernas (Stiff-Leg Dumbbell Deadlift)",e:"🏋️",img:I.vsld,t:"Sin barra · mayor rango por posición de las mancuernas · mismo patrón hip-hinge"},{n:"Buenos Días (Good Morning)",e:"🏋️",img:I.vgm,t:"Erector lumbar + isquios · hip-hinge avanzado · sin peso en manos · menos estrés en la zona"}]),
-   mk("Lying Leg Curl + Drop",I.lc,"Caderas NO se levantan del banco · EXCÉNTRICA 3s al volver · 2s ISO talón-glúteo · 1 drop en el set final · más daño muscular = más hipertrofia de isquios",[s("12","3-1-2",75,"Alta"),s("12","3-1-2",75,"Alta"),s("12+drop","3-1-2",75,"Drop -30%","Drop al fallo")],false,"Isquiotibiales",[{n:"Leg Curl de Pie con Polea Baja",e:"📡",img:I.vlsc,t:"Unilateral con tobillera · mayor ROM que la máquina acostado · activa bíceps femoral largo"},{n:"Good Morning (como alternativa de isquio)",e:"🏋️",img:I.vgm,t:"Sin acceso a ninguna máquina · el hip-hinge activa isquios de forma funcional y pesada"}]),
+   mk("Hip Thrust Smith ★ 2s ISO",null,"ANCLA · toalla entre barra y cadera · 2s ISO + APRIETA GLÚTEOS AL MÁXIMO en la cima · torso paralelo al suelo siempre · visualizá aplastar algo entre los glúteos",[s("12","2-2-1",90,"Moderada"),s("12","2-2-1",90,"Alta"),s("15","2-2-1",90,"Alta"),s("15","2-2-1",90,"Alta — fallo")],true,"Glúteo Máximo",[{n:"Hip Thrust con Mancuernas",e:"🏋️",img:null,t:"Mancuernas en el pliegue de la cadera · mismo movimiento si no hay Smith · 2s ISO igual"},{n:"Glute Kickback con Cable",e:"📡",img:null,t:"Unilateral · énfasis en glúteo mayor · útil para variedad cuando el Hip Thrust no está disponible"}]),
+   mk("RDL Smith + Straps",null,"Straps completos · EXCÉNTRICA 3s controlada · cadera hacia atrás · tirón en isquios a mitad de espinilla = estiramiento máximo · más daño muscular = más crecimiento",[s("10","3-1-1",90,"Moderada-alta"),s("10","3-1-1",90,"Alta"),s("10","3-1-1",90,"Alta")],false,"Isquiotibiales / Glúteo",[{n:"RDL Mancuernas (Stiff-Leg Dumbbell Deadlift)",e:"🏋️",img:null,t:"Sin barra · mayor rango por posición de las mancuernas · mismo patrón hip-hinge"},{n:"Buenos Días (Good Morning)",e:"🏋️",img:null,t:"Erector lumbar + isquios · hip-hinge avanzado · sin peso en manos · menos estrés en la zona"}]),
+   mk("Lying Leg Curl + Drop",null,"Caderas NO se levantan del banco · EXCÉNTRICA 3s al volver · 2s ISO talón-glúteo · 1 drop en el set final · más daño muscular = más hipertrofia de isquios",[s("12","3-1-2",75,"Alta"),s("12","3-1-2",75,"Alta"),s("12+drop","3-1-2",75,"Drop -30%","Drop al fallo")],false,"Isquiotibiales",[{n:"Leg Curl de Pie con Polea Baja",e:"📡",img:null,t:"Unilateral con tobillera · mayor ROM que la máquina acostado · activa bíceps femoral largo"},{n:"Good Morning (como alternativa de isquio)",e:"🏋️",img:null,t:"Sin acceso a ninguna máquina · el hip-hinge activa isquios de forma funcional y pesada"}]),
   ]},
   {name:"REMO UNILATERAL + SÓLEO",color:C.teal,time:"05:12",end:"05:32",exercises:[
-   mk("Single-Arm Row — Hook",I.sr,"Hook muñeca D → cuerda I · hombro completamente adelante en el estiramiento · da frecuencia adicional a la espalda",[s("12/lado","3-0-1",60,"Alta"),s("12/lado","3-0-1",60,"Alta"),s("12/lado","3-0-1",60,"Alta")],false,"Dorsal / Romboides Unilateral",[{n:"Remo Mancuerna 1 Brazo en Banco",e:"🏋️",img:I.vomb,t:"El remo unilateral clásico · mismo patrón · sin necesitar gancho o cuerda · más control"},{n:"Remo Invertido en Barra (Bodyweight Row)",e:"🏋️",img:I.cs,t:"Solo necesitás una barra baja · peso corporal · excelente activación dorsal · sin mancuernas"}]),
-   mk("Seated Calf Raise",I.se,"Rodilla flexionada desactiva gastrocnemio · aísla el sóleo · volumen desde abajo · 5 series aquí + 5 de gastrocnemio el martes","Sóleo",[s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Fallo")],[{n:"Calf Raise Sentado con Mancuerna en Rodilla",e:"🏋️",img:I.se,t:"Mancuerna sobre la rodilla = mismo aislamiento del sóleo sin máquina · sin costo extra"},{n:"Calf Raise con Disco en Ambas Rodillas",e:"💿",img:I.se,t:"Carga más estable que la mancuerna · mayor volumen posible · mismo músculo aislado"}]),
+   mk("Single-Arm Row — Hook",null,"Hook muñeca D → cuerda I · hombro completamente adelante en el estiramiento · da frecuencia adicional a la espalda",[s("12/lado","3-0-1",60,"Alta"),s("12/lado","3-0-1",60,"Alta"),s("12/lado","3-0-1",60,"Alta")],false,"Dorsal / Romboides Unilateral",[{n:"Remo Mancuerna 1 Brazo en Banco",e:"🏋️",img:null,t:"El remo unilateral clásico · mismo patrón · sin necesitar gancho o cuerda · más control"},{n:"Remo Invertido en Barra (Bodyweight Row)",e:"🏋️",img:null,t:"Solo necesitás una barra baja · peso corporal · excelente activación dorsal · sin mancuernas"}]),
+   mk("Seated Calf Raise",null,"Rodilla flexionada desactiva gastrocnemio · aísla el sóleo · volumen desde abajo · 5 series aquí + 5 de gastrocnemio el martes","Sóleo",[s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Media"),s("20","3-1-2",45,"Fallo")],[{n:"Calf Raise Sentado con Mancuerna en Rodilla",e:"🏋️",img:null,t:"Mancuerna sobre la rodilla = mismo aislamiento del sóleo sin máquina · sin costo extra"},{n:"Calf Raise con Disco en Ambas Rodillas",e:"💿",img:null,t:"Carga más estable que la mancuerna · mayor volumen posible · mismo músculo aislado"}]),
   ]},
   {name:"CORE (sin HIIT hoy)",color:C.red,time:"05:32",end:"05:42",exercises:[
-   mk("Vacuum Abdominal",I.vac,"Exhala TODO el aire · mete el ombligo hacia la columna · mantén 30s · transverso activo","Transverso Abdominal",[s("30s","—",30,"Contracción máxima"),s("30s","—",30,"Contracción máxima")],[{n:"Hollow Body Hold",e:"🧘",img:I.plk,t:"Progresión natural del vacuum · activa toda la pared abdominal · más desafiante"},{n:"Contracción Isométrica en Postura",e:"🪑",img:I.plk,t:"Sentado erguido · exhalar completamente · contraer navel a columna · mantener 20s"}]),
-   mk("Pallof Press",I.ppl,"Cable al pecho · empuja al frente · mantén 2s · resistir la rotación es el trabajo · no mover las caderas",[s("12/lado","—",45,"Moderada"),s("12/lado","—",45,"Moderada")],false,"Core Anti-rotación",[{n:"Rotación de Tronco con Mancuerna",e:"🏋️",img:I.ppl,t:"Mancuerna con ambas manos → rotación controlada · anti-rotación sin polea · mismo efecto"},{n:"Plancha Lateral (Side Plank)",e:"🧘",img:I.plk,t:"Anti-flexión lateral · activa cuadrado lumbar + oblicuo externo · sin equipo necesario"}]),
-   mk("Cable Crunch",I.vccr,"FLEXIÓN CON CARGA · de rodillas, cuerda junto a la frente · redondea la columna llevando los codos hacia las rodillas (el trabajo es la flexión, no tirar con los brazos) · exhala al bajar · 1s apretando · único core con sobrecarga progresiva del plan",[s("12","2-1-2",60,"Moderada-alta"),s("12","2-1-2",60,"Fallo")],false,"Recto Abdominal",[{n:"Crunch Declinado con Disco",e:"🏋️",img:I.vdcn,t:"Banco declinado + disco al pecho · flexión con carga sin polea"},{n:"Crunch con Peso en el Suelo",e:"🏋️",img:I.vwcr,t:"Mancuerna sobre el pecho · la opción más simple y portable"}]),
+   mk("Vacuum Abdominal",null,"Exhala TODO el aire · mete el ombligo hacia la columna · mantén 30s · transverso activo","Transverso Abdominal",[s("30s","—",30,"Contracción máxima"),s("30s","—",30,"Contracción máxima")],[{n:"Hollow Body Hold",e:"🧘",img:null,t:"Progresión natural del vacuum · activa toda la pared abdominal · más desafiante"},{n:"Contracción Isométrica en Postura",e:"🪑",img:null,t:"Sentado erguido · exhalar completamente · contraer navel a columna · mantener 20s"}]),
+   mk("Pallof Press",null,"Cable al pecho · empuja al frente · mantén 2s · resistir la rotación es el trabajo · no mover las caderas",[s("12/lado","—",45,"Moderada"),s("12/lado","—",45,"Moderada")],false,"Core Anti-rotación",[{n:"Rotación de Tronco con Mancuerna",e:"🏋️",img:null,t:"Mancuerna con ambas manos → rotación controlada · anti-rotación sin polea · mismo efecto"},{n:"Plancha Lateral (Side Plank)",e:"🧘",img:null,t:"Anti-flexión lateral · activa cuadrado lumbar + oblicuo externo · sin equipo necesario"}]),
+   mk("Cable Crunch",null,"FLEXIÓN CON CARGA · de rodillas, cuerda junto a la frente · redondea la columna llevando los codos hacia las rodillas (el trabajo es la flexión, no tirar con los brazos) · exhala al bajar · 1s apretando · único core con sobrecarga progresiva del plan",[s("12","2-1-2",60,"Moderada-alta"),s("12","2-1-2",60,"Fallo")],false,"Recto Abdominal",[{n:"Crunch Declinado con Disco",e:"🏋️",img:null,t:"Banco declinado + disco al pecho · flexión con carga sin polea"},{n:"Crunch con Peso en el Suelo",e:"🏋️",img:null,t:"Mancuerna sobre el pecho · la opción más simple y portable"}]),
   ]},
  ],
  meals:[
@@ -366,41 +304,23 @@ const WEEKLY=[
 
 /* ══════════════ COMPONENTS ══════════════ */
 
-/* Image with loading/error */
-function ExImg({src,alt,style={},onClick}){
- const [st,setSt]=useState("load");
- return(
-  <div style={{position:"relative",overflow:"hidden",background:C.dim,...style}} onClick={onClick}>
-   {st!=="ok"&&<div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4}}>
-    <span style={{fontSize:13,color:C.muted}}>{st==="load"?"Cargando":""}</span>
-    {st==="err"&&<span style={{fontSize:9,color:C.muted}}>Sin conexión</span>}
-   </div>}
-   <img src={src} alt={alt} loading="lazy" onLoad={()=>setSt("ok")} onError={()=>setSt("err")}
-    style={{width:"100%",height:"100%",objectFit:"cover",display:"block",opacity:st==="ok"?1:0,transition:"opacity .2s"}}/>
-  </div>
- );
-}
-
-/* Full-screen modal — objectFit:contain — imagen COMPLETA visible */
-function Modal({src,alt,onClose}){
- useEffect(()=>{document.body.style.overflow="hidden";return()=>{document.body.style.overflow="";};},[]);
- const [st,setSt]=useState("load");
- // Bloquear todos los touch events para que no lleguen al swipe handler del padre
+/* Vista grande de la animación */
+function Modal({name,tempo,cues=[],color,onClose}){
+ useEffect(()=>{document.body.style.overflow="hidden";const k=e=>{if(e.key==="Escape")onClose();};window.addEventListener("keydown",k);return()=>{document.body.style.overflow="";window.removeEventListener("keydown",k);};},[]);
  const stopAll=e=>{e.stopPropagation();};
  return(
-  <div onClick={onClose} onTouchStart={stopAll} onTouchMove={stopAll} onTouchEnd={stopAll}
-   style={{position:"fixed",inset:0,zIndex:300,background:"rgba(0,0,0,0.97)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",animation:"fadeIn .2s ease",touchAction:"none"}}>
-   <div style={{position:"absolute",top:0,left:0,right:0,display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 18px",background:"linear-gradient(180deg,rgba(0,0,0,0.85),transparent)",zIndex:10}}>
-    <span style={{color:"#fff",fontSize:14,fontWeight:600,maxWidth:"80%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{alt}</span>
-    <button onClick={onClose} style={{width:36,height:36,borderRadius:"50%",background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:20,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
+  <div onClick={onClose} onTouchStart={stopAll} onTouchMove={stopAll} onTouchEnd={stopAll} role="dialog" aria-modal="true" aria-label={name}
+   style={{position:"fixed",inset:0,zIndex:300,background:"rgba(10,14,12,0.96)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"calc(env(safe-area-inset-top) + 8px) 12px 12px",overflowY:"auto",animation:"fadeIn .2s ease"}}>
+   <div onClick={e=>e.stopPropagation()} style={{width:"min(100%,640px)"}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:10}}>
+     <h2 style={{fontFamily:"var(--display)",fontSize:28,fontWeight:800,color:C.text,lineHeight:1.05}}>{name}</h2>
+     <button onClick={onClose} aria-label="Cerrar" style={{width:48,height:48,borderRadius:24,background:C.card,color:C.text,fontSize:20,flexShrink:0}}>✕</button>
+    </div>
+    <div style={{aspectRatio:"3 / 2",borderRadius:18,overflow:"hidden",border:`1px solid ${C.border}`,maxHeight:"46vh",width:"100%"}}><Anim name={name} color={color} tempo={tempo} big/></div>
+    <div style={{fontSize:14,color:C.gold,fontWeight:700,margin:"12px 0 6px"}}>{tempoText(tempo)}</div>
+    <ul className="excues">{cues.map((c,i)=><li key={i}>{c}</li>)}</ul>
+    <div style={{fontSize:13,color:C.muted,margin:"10px 0 4px"}}>Esquema de movimiento: sirve para ver el recorrido y el tempo, no sustituye la técnica en vivo.</div>
    </div>
-   <div onClick={e=>e.stopPropagation()} style={{width:"100%",padding:"0 12px",display:"flex",alignItems:"center",justifyContent:"center"}}>
-    {st==="load"&&<div style={{color:C.muted,fontSize:13}}>⏳ Cargando imagen...</div>}
-    {st==="err"&&<div style={{textAlign:"center",color:C.muted}}><div style={{fontFamily:"var(--display)",fontSize:48,fontWeight:800}}>Sin imagen</div><div style={{fontSize:13,marginTop:8}}>Sin conexión a internet</div></div>}
-    <img src={src} alt={alt} loading="eager" onLoad={()=>setSt("ok")} onError={()=>setSt("err")}
-     style={{maxWidth:"100%",maxHeight:"76vh",width:"auto",height:"auto",objectFit:"contain",borderRadius:10,display:st==="ok"?"block":"none",boxShadow:"0 8px 40px rgba(0,0,0,0.6)"}}/>
-   </div>
-   <div style={{position:"absolute",bottom:28,color:"rgba(255,255,255,0.35)",fontSize:11}}>Toca para cerrar</div>
   </div>
  );
 }
@@ -434,7 +354,7 @@ function FloatTimer({info,onSkip,left=12,bottom=76}){
      <div style={{fontSize:13,color:C.muted,marginTop:2}}>{isWork?"Trabajo":"Descanso"}</div>
     </div>
     <div style={{flex:1,minWidth:0}}>
-     <div style={{fontSize:11,color:C.text,marginBottom:4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{exName} · Set {setNum}</div>
+     <div style={{fontSize:12,color:C.text,marginBottom:4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{exName} · Set {setNum}</div>
      <div style={{height:4,background:C.dim,borderRadius:2,overflow:"hidden"}}>
       <div style={{width:`${pct}%`,height:"100%",background:col,borderRadius:2,transition:"width 1s linear"}}/>
      </div>
@@ -456,7 +376,7 @@ function TimerWidget({label,timeLeft,total,color,action}){
    <div style={{height:5,background:C.dim,borderRadius:3,margin:"8px 0 4px",overflow:"hidden"}}>
     <div style={{width:`${pct}%`,height:"100%",background:col,borderRadius:3,transition:"width 1s linear"}}/>
    </div>
-   <div style={{fontSize:9,color:C.muted,marginBottom:action?10:0}}>{Math.round(pct)}%</div>
+   <div style={{fontSize:12,color:C.muted,marginBottom:action?10:0}}>{Math.round(pct)}%</div>
    {action&&<button onClick={action.fn} style={{background:C.dim,border:`1px solid ${col}`,color:col,borderRadius:7,padding:"12px 20px",fontSize:14,fontWeight:700}}>{action.label}</button>}
   </div>
  );
@@ -501,8 +421,8 @@ function SetRow({s,si,total,done,onDone,onUndo,prev,exName,onTU,pc}){
    <div className="pop" style={{display:"flex",alignItems:"center",gap:12,padding:"6px 0",marginBottom:2}}>
     <div style={plateCss(pc,true)}>{si+1}</div>
     <div style={{flex:1,minWidth:0}}>
-     <div style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.text,lineHeight:1}}>{done.kg??"–"}<span style={{fontSize:14,color:C.muted,fontWeight:600}}> kg × </span>{done.reps??"–"}</div>
-     <div style={{fontSize:12,color:C.muted,marginTop:2}}>{s.reps}, {s.load}</div>
+     <div style={{fontFamily:"var(--display)",fontSize:26,fontWeight:800,color:C.text,lineHeight:1}}>{fmtLb(done.kg)}<span style={{fontSize:14,color:C.muted,fontWeight:600}}> lb × </span>{done.reps??"–"}</div>
+     <div style={{fontSize:13,color:C.muted,marginTop:2}}>{s.reps}, {s.load}</div>
     </div>
     <button onClick={onUndo} aria-label={`Deshacer serie ${si+1}`} style={{background:C.dim,color:C.muted,borderRadius:12,width:44,height:44,fontSize:18,flexShrink:0}}>↺</button>
    </div>
@@ -515,24 +435,24 @@ function SetRow({s,si,total,done,onDone,onUndo,prev,exName,onTU,pc}){
     <div style={plateCss(pc,false)}>{si+1}</div>
     <div style={{flex:1,minWidth:0}}>
      <div style={{fontSize:16,color:C.text,fontWeight:700}}>{s.reps}<span style={{color:C.muted,fontWeight:500}}>, {s.tempo}</span></div>
-     <div style={{fontSize:12,color:C.muted,marginTop:1,lineHeight:1.4}}>{s.load}{s.note?", "+s.note:""}</div>
+     <div style={{fontSize:13,color:C.muted,marginTop:1,lineHeight:1.4}}>{s.load}{s.note?", "+s.note:""}</div>
     </div>
    </div>
    <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,paddingLeft:52}}>
-    <input aria-label={`Kilos serie ${si+1}`} type="number" inputMode="decimal" min="0" max="1000" placeholder={prev&&prev.kg!=null?String(prev.kg):"kg"} value={kg} onChange={e=>setKg(e.target.value)} style={{...inp,width:76}}/>
+    <input aria-label={`Libras serie ${si+1}`} type="number" inputMode="decimal" min="0" max="2200" placeholder={prev&&prev.kg!=null?fmtLb(prev.kg):"lb"} value={kg} onChange={e=>setKg(e.target.value)} style={{...inp,width:76}}/>
     <span style={{color:C.muted,fontSize:18}}>×</span>
     <input aria-label={`Repeticiones serie ${si+1}`} type="number" inputMode="numeric" min="0" max="1000" placeholder={prev&&prev.reps!=null?String(prev.reps):"rep"} value={rp} onChange={e=>setRp(e.target.value)} style={{...inp,width:64}}/>
     <div style={{flex:1}}/>
     {ph==="idle"&&<button onClick={go} aria-label={`Iniciar serie ${si+1}`} style={{background:pc,color:C.bg,borderRadius:14,width:56,height:48,fontSize:20,fontWeight:800,flexShrink:0}}>▶</button>}
    </div>
-   {prev&&<div style={{fontSize:12,color:C.teal,marginTop:6,paddingLeft:52}}>Semana {prev.wk.slice(6)}: {prev.kg??"–"} kg × {prev.reps??"–"}</div>}
+   {prev&&<div style={{fontSize:13,color:C.teal,marginTop:6,paddingLeft:52}}>Semana {prev.wk.slice(6)}: {fmtLb(prev.kg)} lb × {prev.reps??"–"}</div>}
    {ph==="work"&&<TimerWidget label="En trabajo"  timeLeft={tL} total={tT} color={C.green} action={{fn:()=>{clr();beep(660,.1);setPh("rest");onTU&&onTU({phase:"rest",timeLeft:rest,total:rest,exName,setNum:si+1});cd(rest,()=>{beep(880,.2);vib([400]);fin();});},label:"Listo, descansar"}}/>}
    {ph==="rest"&&<TimerWidget label="Descanso" timeLeft={tL} total={tT} color={tL>rest*0.3?C.teal:C.red} action={{fn:skip,label:"Saltar descanso"}}/>}
   </div>
  );
 }
 
-/* Exercise card — thumbnail always visible, tap thumbnail or image for modal */
+/* Exercise card — animación pequeña, tracking a su lado en pantallas anchas */
 function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
  const [open,setOpen]=useState(false);
  const [done,setDone]=useState(()=>{const o={};const w=weekKey();ex.sets.forEach((_,si)=>{const r=getSet(w,di,xk,si);if(r)o[si]={kg:r.kg,reps:r.reps};});return o;});
@@ -543,9 +463,9 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
  const allDone=dc===total;
  const pct=total>0?(dc/total)*100:0;
 
- const mark=useCallback((si,kg,reps)=>{
+ const mark=useCallback((si,lb,reps)=>{
   if(!(si in done)){
-   const k=kg===""||kg==null?null:Number(kg);
+   const k=lb===""||lb==null?null:fromLb(Number(lb));
    const r=reps===""||reps==null?null:Number(reps);
    const sk=Number.isFinite(k)?k:null, sr=Number.isFinite(r)?r:null;
    saveSet(weekKey(),di,xk,si,sk,sr);
@@ -561,69 +481,61 @@ function ExCard({ex,xk,di,onSetDone,onSetUndo,onTU,onPreview}){
 
  const cleanName=ex.name.replace(" ★","").trim();
  const pc=PLATE[di]||C.gold;
+ const tempo=ex.sets[0]&&ex.sets[0].tempo;
+ const cues=ex.note.split(" · ").map(x=>x.trim()).filter(Boolean);
+ const preview=()=>onPreview({name:cleanName,tempo,cues,color:pc});
 
  return(
   <div style={{borderRadius:18,marginBottom:10,background:C.card,overflow:"hidden",position:"relative"}}>
    <div style={{position:"absolute",left:0,top:0,bottom:0,width:6,background:allDone||dc>0?pc:`${pc}55`}}/>
    <div role="button" tabIndex={0} aria-expanded={open} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setOpen(o=>!o);}}} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px 12px 20px",cursor:"pointer",minHeight:84}} onClick={()=>setOpen(o=>!o)}>
-    <div style={{width:68,height:58,borderRadius:12,overflow:"hidden",flexShrink:0,position:"relative",cursor:"zoom-in"}}
-     onClick={e=>{e.stopPropagation();if(ex.img)onPreview({src:ex.img,alt:cleanName});}}>
-     <ExImg src={ex.img} alt={cleanName} style={{width:"100%",height:"100%",borderRadius:12}}/>
+    <div style={{width:84,height:56,borderRadius:12,overflow:"hidden",flexShrink:0}}>
+     <Anim name={cleanName} color={pc} tempo={tempo}/>
     </div>
     <div style={{flex:1,minWidth:0}}>
      <div style={{fontSize:16,color:C.text,fontWeight:700,lineHeight:1.25}}>{cleanName}</div>
-     <div style={{fontSize:13,color:C.muted,marginTop:3}}>{ex.muscle}, {total} series{ex.anchor&&<span style={{marginLeft:8,fontSize:11,color:C.bg,background:C.gold,borderRadius:6,padding:"2px 7px",fontWeight:800}}>Ancla</span>}</div>
+     <div style={{fontSize:13,color:C.muted,marginTop:3}}>{ex.muscle}, {total} series{ex.anchor&&<span style={{marginLeft:8,fontSize:13,color:C.bg,background:C.gold,borderRadius:6,padding:"2px 7px",fontWeight:800}}>Ancla</span>}</div>
     </div>
     <div style={{width:48,height:48,borderRadius:"50%",flexShrink:0,display:"grid",placeItems:"center",background:allDone?pc:`conic-gradient(${pc} ${pct*3.6}deg, ${C.border} 0)`}}>
      <div style={{width:38,height:38,borderRadius:"50%",background:allDone?pc:C.card,color:allDone?C.bg:C.text,display:"grid",placeItems:"center",fontFamily:"var(--display)",fontSize:allDone?22:17,fontWeight:800}}>{allDone?"✓":`${dc}/${total}`}</div>
     </div>
    </div>
 
-   {/* EXPANDED */}
    {open&&(
     <div style={{padding:"4px 14px 14px 20px"}}>
-
-     {/* Full image — tap for modal */}
-     {ex.img&&(
-      <div style={{margin:"12px 0",borderRadius:10,overflow:"hidden",height:"clamp(200px,38vw,320px)",cursor:"zoom-in",position:"relative",border:`1px solid ${C.border}`}}
-       onClick={()=>onPreview({src:ex.img,alt:cleanName})}>
-       <ExImg src={ex.img} alt={cleanName} style={{width:"100%",height:"100%"}}/>
-       <div style={{position:"absolute",bottom:8,right:8,background:"rgba(0,0,0,0.65)",borderRadius:6,padding:"4px 8px",fontSize:10,color:"#fff",display:"flex",alignItems:"center",gap:4}}>
-        <span>Ver completa</span>
+     <div className="exbody">
+      <div className="exinfo">
+       <button className="exanim" onClick={preview} aria-label={`Ver ${cleanName} en grande`}><Anim name={cleanName} color={pc} tempo={tempo}/></button>
+       <div className="extempo">
+        <div style={{fontSize:13,color:C.gold,fontWeight:700}}>Tempo</div>
+        <div style={{fontSize:14,color:C.text,lineHeight:1.45,marginTop:2}}>{tempoText(tempo)}</div>
+        <div style={{fontSize:13,color:C.muted,marginTop:6}}>Toca la animación para verla grande.</div>
        </div>
-      </div>
-     )}
-
-     {/* Cue */}
-     <div style={{background:`${C.gold}10`,borderLeft:`2px solid ${C.gold}`,padding:"9px 12px",borderRadius:"0 8px 8px 0",marginBottom:12}}>
-      <div style={{fontSize:13,color:C.gold,marginBottom:4,fontWeight:700}}>Cue técnico</div>
-      <div style={{fontSize:13,color:C.text,lineHeight:1.7,fontStyle:"italic"}}>{ex.note}</div>
-     </div>
-
-     {/* Variantes */}
-     {ex.v&&ex.v.length>0&&(
-      <div style={{marginBottom:12}}>
-       <div style={{fontSize:13,color:C.teal,fontWeight:700,marginBottom:8}}>Variantes: mismo músculo, otro equipo</div>
-       {ex.v.map((vr,vi)=>(
-        <div key={vi} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onPreview({src:vr.img,alt:vr.n});}} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 12px",background:C.dim,borderRadius:16,marginBottom:6,cursor:"zoom-in"}}
-         onClick={()=>onPreview({src:vr.img,alt:vr.n})}>
-         <div style={{width:64,height:54,borderRadius:12,overflow:"hidden",flexShrink:0}}>
-          <ExImg src={vr.img} alt={vr.n} style={{width:"100%",height:"100%",borderRadius:12}}/>
-         </div>
-         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:15,color:C.text,fontWeight:700}}>{vr.e} {vr.n}</div>
-          <div style={{fontSize:13,color:C.muted,marginTop:2,lineHeight:1.45}}>{vr.t}</div>
-         </div>
+       <ul className="excues">{cues.map((c,i)=><li key={i}>{c}</li>)}</ul>
+       {ex.v&&ex.v.length>0&&(
+        <div className="exvars">
+         <div style={{fontSize:13,color:C.teal,fontWeight:700,marginBottom:8}}>Variantes: mismo músculo, otro equipo</div>
+         {ex.v.map((vr,vi)=>(
+          <div key={vi} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")onPreview({name:vr.n,tempo,cues:[vr.t],color:pc});}} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 12px",background:C.dim,borderRadius:16,marginBottom:6,cursor:"pointer"}}
+           onClick={()=>onPreview({name:vr.n,tempo,cues:[vr.t],color:pc})}>
+           <div style={{width:84,height:56,borderRadius:12,overflow:"hidden",flexShrink:0}}><Anim name={vr.n} color={pc} tempo={tempo}/></div>
+           <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:15,color:C.text,fontWeight:700}}>{vr.n}</div>
+            <div style={{fontSize:13,color:C.muted,marginTop:2,lineHeight:1.45}}>{vr.t}</div>
+           </div>
+          </div>
+         ))}
         </div>
+       )}
+      </div>
+      <div className="exsets">
+       <div style={{fontSize:13,color:C.muted,margin:"4px 0 8px"}}>Anota libras (lb) y repeticiones. ▶ inicia el cronómetro.</div>
+       {ex.sets.map((set,si)=>(
+        <SetRow key={`${xk}-${si}-${si in done?1:0}`} s={set} si={si} total={total} done={si in done?done[si]:false} prev={prevs[si]||null}
+         onDone={(lb,rp)=>mark(si,lb,rp)} onUndo={()=>undo(si)} exName={cleanName} onTU={onTU} pc={pc}/>
        ))}
       </div>
-     )}
-     {/* Sets */}
-     <div style={{fontSize:13,color:C.muted,margin:"4px 0 8px"}}>Anota kilos y repeticiones. ▶ inicia el cronómetro.</div>
-     {ex.sets.map((set,si)=>(
-      <SetRow key={`${xk}-${si}-${si in done?1:0}`} s={set} si={si} total={total} done={si in done?done[si]:false} prev={prevs[si]||null}
-       onDone={(kg,rp)=>mark(si,kg,rp)} onUndo={()=>undo(si)} exName={cleanName} onTU={onTU} pc={pc}/>
-     ))}
+     </div>
     </div>
    )}
   </div>
@@ -653,7 +565,7 @@ function MealCard({m,dayId}){
     </div>
     <div style={{textAlign:"right",flexShrink:0}}>
      <div style={{fontFamily:"var(--display)",fontSize:36,fontWeight:800,color:C.goldL,lineHeight:.95}}>{m.k}</div>
-     <div style={{fontSize:12,color:C.muted}}>kcal</div>
+     <div style={{fontSize:13,color:C.muted}}>kcal</div>
     </div>
    </div>
 
@@ -664,7 +576,7 @@ function MealCard({m,dayId}){
       {opts.map((op,oi)=>(
        <button key={oi} onClick={()=>setSel(oi)} aria-pressed={sel===oi} aria-label={`Opción ${oi+1}: ${op.n}`} style={{flex:"0 0 auto",width:84,background:sel===oi?`${bc}22`:"transparent",borderRadius:16,padding:"8px 4px",display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
         <div style={plateCss(bc,sel===oi,38)}>{oi+1}</div>
-        <div style={{fontSize:12,color:sel===oi?C.text:C.muted,lineHeight:1.25,textAlign:"center"}}>{op.n.split(" ").filter(w=>w!=="+"&&w!=="y").slice(0,2).join(" ")}</div>
+        <div style={{fontSize:13,color:sel===oi?C.text:C.muted,lineHeight:1.25,textAlign:"center"}}>{op.n.split(" ").filter(w=>w!=="+"&&w!=="y").slice(0,2).join(" ")}</div>
         <div style={{fontFamily:"var(--display)",fontSize:18,fontWeight:800,color:sel===oi?C.goldL:C.muted}}>Q{op.cq}</div>
        </button>
       ))}
@@ -688,7 +600,7 @@ function MealCard({m,dayId}){
         </div>
         <div style={{flexShrink:0,textAlign:"right"}}>
          <div style={{fontFamily:"var(--display)",fontSize:18,color:C.goldL,fontWeight:700,lineHeight:1.1}}>{ing.p>0?"Q"+ing.p.toFixed(2):"–"}</div>
-         <div style={{fontSize:11,color:C.muted}}>{ing.r}</div>
+         <div style={{fontSize:12,color:C.muted}}>{ing.r}</div>
         </div>
        </div>
       ))}
@@ -711,7 +623,7 @@ function MealCard({m,dayId}){
      {recipe.tip&&(
       <div style={{background:`${C.gold}14`,borderLeft:`3px solid ${C.gold}`,padding:"10px 14px",borderRadius:"0 12px 12px 0"}}>
        <div style={{fontSize:13,color:C.gold,fontWeight:800,marginBottom:4}}>Tip</div>
-       <div style={{fontSize:14,color:C.text,lineHeight:1.65,fontStyle:"italic"}}>{recipe.tip}</div>
+       <div style={{fontSize:14,color:C.text,lineHeight:1.65,fontStyle:"normal"}}>{recipe.tip}</div>
       </div>
      )}
     </div>
@@ -729,6 +641,22 @@ function DataTab(){
  const [persist,setPersist]=useState(null);
  const [armed,setArmed]=useState(false);
  const fileRef=useRef(null);
+ const [mode,setMode]=useState("cur");
+ const allRows=useMemo(()=>buildRows(DAYS),[st.sets]);
+ const rows=useMemo(()=>pickRows(allRows,mode),[allRows,mode]);
+ const exportProg=async kind=>{
+  if(!rows.length)return;
+  try{
+   const ex=await import("./exporters.js");
+   const f=kind==="csv"?fileOf(toCsv(rows),"csv","text/csv"):kind==="md"?fileOf(toMarkdown(allRows,rows),"md","text/markdown"):kind==="txt"?fileOf(toCompact(allRows,rows),"txt","text/plain"):await toPdf(allRows,rows);
+   const r=await ex.saveFile(f);if(r!=="cancelado")setMsg({ok:true,t:`${f.name} ${r}`});
+  }catch(e){setMsg({ok:false,t:"No se pudo generar el archivo: "+(e&&e.message||"error")});}
+ };
+ const copyProg=async()=>{
+  if(!rows.length)return;
+  try{await navigator.clipboard.writeText(toCompact(allRows,rows));setMsg({ok:true,t:"Resumen reducido copiado. Pégalo en tu modelo."});}
+  catch{setMsg({ok:false,t:"El navegador no permitió copiar. Usa la descarga .txt."});}
+ };
  useEffect(()=>{try{navigator.storage?.persisted?.().then(setPersist);}catch{}},[]);
  const btn=(bg)=>({background:bg,color:"#fff",borderRadius:14,padding:"15px 14px",fontSize:16,fontWeight:800,width:"100%",marginBottom:8,minHeight:52});
  const doExport=async()=>{
@@ -753,15 +681,31 @@ function DataTab(){
    <div style={{background:C.card,borderRadius:18,padding:"14px",marginBottom:12}}>
     <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:8}}>Tus datos viven solo en este dispositivo</div>
     <div style={{fontSize:13,color:C.text,lineHeight:1.7}}>{st.sets} sets guardados · {st.weeks} semana(s)<br/>Semana actual: {weekKey()}</div>
-    <div style={{fontSize:11,color:C.muted,marginTop:6,lineHeight:1.5}}>Safari y la app instalada guardan datos por separado, y el sistema puede borrarlos si no usas la app. Exporta un respaldo cada semana.</div>
-    {!storageOk()&&<div style={{fontSize:11,color:C.red,marginTop:6}}>⚠ El almacenamiento está bloqueado: los datos solo duran mientras la app esté abierta.</div>}
+    <div style={{fontSize:12,color:C.muted,marginTop:6,lineHeight:1.5}}>Safari y la app instalada guardan datos por separado, y el sistema puede borrarlos si no usas la app. Exporta un respaldo cada semana.</div>
+    {!storageOk()&&<div style={{fontSize:12,color:C.red,marginTop:6}}>⚠ El almacenamiento está bloqueado: los datos solo duran mientras la app esté abierta.</div>}
+   </div>
+   <div style={{background:C.card,borderRadius:18,padding:"14px",marginBottom:12}}>
+    <div style={{fontSize:16,color:C.text,fontWeight:800,marginBottom:4}}>Progreso semanal</div>
+    <div style={{fontSize:13,color:C.muted,lineHeight:1.5,marginBottom:10}}>Series, libras y repeticiones por ejercicio, con el volumen y el cambio frente a la semana anterior.</div>
+    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+     {[["cur","Esta semana"],["last4","Últimas 4"],["all","Todo"]].map(([k,l])=><button key={k} onClick={()=>setMode(k)} aria-pressed={mode===k} style={{flex:"1 1 96px",minHeight:44,borderRadius:22,fontSize:14,fontWeight:700,background:mode===k?C.gold:"transparent",color:mode===k?C.bg:C.text,border:`2px solid ${mode===k?C.gold:C.border}`}}>{l}</button>)}
+    </div>
+    <div style={{fontSize:13,color:rows.length?C.text:C.orange,marginBottom:10}}>{rows.length?`${rows.length} series en este rango`:"No hay series en este rango. Registra una en Entreno para poder exportar."}</div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:8,opacity:rows.length?1:.45}}>
+     <button disabled={!rows.length} onClick={()=>exportProg("csv")} style={{...btn(C.green),marginBottom:0}}>CSV</button>
+     <button disabled={!rows.length} onClick={()=>exportProg("pdf")} style={{...btn(C.red),marginBottom:0}}>PDF</button>
+     <button disabled={!rows.length} onClick={()=>exportProg("md")} style={{...btn(C.blue),marginBottom:0}}>Markdown</button>
+     <button disabled={!rows.length} onClick={()=>exportProg("txt")} style={{...btn(C.purple),marginBottom:0}}>Reducido (.txt)</button>
+    </div>
+    <button disabled={!rows.length} onClick={copyProg} style={{...btn(C.dim),marginTop:8,marginBottom:0,border:`1px solid ${C.border}`,opacity:rows.length?1:.45}}>Copiar reducido para un modelo</button>
+    <div style={{fontSize:13,color:C.muted,marginTop:8,lineHeight:1.5}}>El formato reducido usa pocas líneas por ejercicio, sin tablas, para pegarlo en un modelo sin gastar contexto.</div>
    </div>
    <button onClick={doExport} style={btn(C.blue)}>Exportar respaldo (.json)</button>
    <button onClick={()=>fileRef.current&&fileRef.current.click()} style={btn(C.teal)}>Importar respaldo</button>
    <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{display:"none"}}/>
    <button onClick={doPersist} style={btn(persist?C.green:C.purple)}>{persist?"Almacenamiento protegido":"Proteger almacenamiento"}</button>
    <button onClick={doClear} style={btn(armed?C.red:C.dim)}>{armed?"Toca otra vez para borrar todo":"Borrar todos los datos"}</button>
-   {msg&&<div style={{marginTop:8,fontSize:12,color:msg.ok?C.green:C.red,lineHeight:1.5}}>{msg.t}</div>}
+   {msg&&<div style={{marginTop:8,fontSize:13,color:msg.ok?C.green:C.red,lineHeight:1.5}}>{msg.t}</div>}
   </div>
  );
 }
@@ -790,7 +734,7 @@ function ShopTab(){
   setBusy(null);
  };
  const chip=on=>({flex:1,minHeight:50,background:on?C.gold:"transparent",border:`3px solid ${on?C.gold:C.border}`,color:on?C.bg:C.text,borderRadius:25,fontFamily:"var(--display)",fontSize:19,fontWeight:800});
- const bdg=v=>({fontSize:11,fontWeight:700,borderRadius:4,padding:"2px 5px",color:v==="verificado"?C.green:v==="estimado"?C.orange:C.blue,border:`1px solid ${v==="verificado"?C.green:v==="estimado"?C.orange:C.blue}66`});
+ const bdg=v=>({fontSize:12,fontWeight:700,borderRadius:4,padding:"2px 5px",color:v==="verificado"?C.green:v==="estimado"?C.orange:C.blue,border:`1px solid ${v==="verificado"?C.green:v==="estimado"?C.orange:C.blue}66`});
  return(
   <div className="fade" style={{padding:"14px"}}>
    <div style={{background:C.card,borderRadius:18,padding:"14px",marginBottom:12}}>
@@ -799,9 +743,9 @@ function ShopTab(){
      {PLAN_DAYS.map((d,i)=><button key={d} onClick={()=>toggle(i)} aria-pressed={sel.includes(i)} style={chip(sel.includes(i))}>{d.slice(0,3)}</button>)}
     </div>
     <div style={{display:"flex",gap:14,marginTop:10}}>
-     <button onClick={()=>setSel([0,1,2,3,4,5,6])} style={{background:"none",color:C.teal,fontSize:12,padding:"4px 0"}}>Todos</button>
-     <button onClick={()=>setSel([0,1,2,3,4])} style={{background:"none",color:C.teal,fontSize:12,padding:"4px 0"}}>Lun–Vie</button>
-     <button onClick={()=>setSel([])} style={{background:"none",color:C.muted,fontSize:12,padding:"4px 0"}}>Ninguno</button>
+     <button onClick={()=>setSel([0,1,2,3,4,5,6])} style={{background:"none",color:C.teal,fontSize:13,padding:"4px 0"}}>Todos</button>
+     <button onClick={()=>setSel([0,1,2,3,4])} style={{background:"none",color:C.teal,fontSize:13,padding:"4px 0"}}>Lun–Vie</button>
+     <button onClick={()=>setSel([])} style={{background:"none",color:C.muted,fontSize:13,padding:"4px 0"}}>Ninguno</button>
     </div>
    </div>
 
@@ -827,7 +771,7 @@ function ShopTab(){
    </label>
    <button disabled={!!busy} onClick={()=>go("xlsx")} style={{background:C.green,color:"#fff",borderRadius:14,padding:"15px",fontSize:16,fontWeight:800,width:"100%",marginBottom:8,minHeight:52,opacity:busy?.6:1}}>{busy==="xlsx"?"Generando…":"Descargar Excel (.xlsx)"}</button>
    <button disabled={!!busy} onClick={()=>go("pdf")} style={{background:C.red,color:"#fff",borderRadius:14,padding:"15px",fontSize:16,fontWeight:800,width:"100%",marginBottom:8,minHeight:52,opacity:busy?.6:1}}>{busy==="pdf"?"Generando…":"Descargar PDF"}</button>
-   {msg&&<div style={{fontSize:12,color:msg.ok?C.green:C.red,marginBottom:8,lineHeight:1.5}}>{msg.ok?"✓ ":""}{msg.t}</div>}
+   {msg&&<div style={{fontSize:13,color:msg.ok?C.green:C.red,marginBottom:8,lineHeight:1.5}}>{msg.ok?"✓ ":""}{msg.t}</div>}
 
    <div style={{fontSize:13,color:C.muted,lineHeight:1.6,background:`${C.orange}16`,borderRadius:16,padding:"10px 12px",margin:"6px 0 14px"}}>
     Precios vistos en walmart.com.gt y latorre.com.gt (consulta al {GENERATED} o antes, ver fecha de cada producto). Pueden cambiar y diferir en tienda. {R.unverified>0&&<b style={{color:C.orange}}>{R.unverified} producto(s) sin precio visto en línea.</b>}
@@ -845,10 +789,10 @@ function ShopTab(){
        <div style={{fontSize:13,color:C.muted,marginTop:3,lineHeight:1.5}}>Necesitas {fmtQty(l.need,l.unit)} · comprar {l.packs} × {l.pres} ({fmtQ(l.price)})</div>
        <div style={{display:"flex",alignItems:"center",gap:8,marginTop:5,flexWrap:"wrap"}}>
         <span style={bdg(l.ver)}>{VER_LABEL[l.ver]}</span>
-        <span style={{fontSize:12,color:C.muted}}>{l.tienda} · {l.fecha}</span>
-        {l.url&&<a href={l.url} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:C.teal,fontWeight:700}}>ver en tienda ↗</a>}
+        <span style={{fontSize:13,color:C.muted}}>{l.tienda} · {l.fecha}</span>
+        {l.url&&<a href={l.url} target="_blank" rel="noopener noreferrer" style={{fontSize:13,color:C.teal,fontWeight:700}}>ver en tienda ↗</a>}
        </div>
-       {l.nota&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>{l.nota}</div>}
+       {l.nota&&<div style={{fontSize:13,color:C.muted,marginTop:4,fontStyle:"normal"}}>{l.nota}</div>}
       </div>
      ))}
     </div>
@@ -858,15 +802,15 @@ function ShopTab(){
    {detail.map(d=>(
     <div key={d.name} style={{background:C.card,borderRadius:16,marginBottom:6,overflow:"hidden"}}>
      <div onClick={()=>setOpen(o=>o===d.name?null:d.name)} style={{display:"flex",justifyContent:"space-between",padding:"11px 12px",cursor:"pointer"}}>
-      <div style={{fontSize:13,color:C.text,fontWeight:700}}>{d.name} <span style={{fontSize:10,color:C.muted,fontWeight:400}}>· {d.kcal} kcal · {d.prot} g prot</span></div>
-      <div style={{fontSize:11,color:C.muted}}>{open===d.name?"▲":"▼"}</div>
+      <div style={{fontSize:13,color:C.text,fontWeight:700}}>{d.name} <span style={{fontSize:12,color:C.muted,fontWeight:400}}>· {d.kcal} kcal · {d.prot} g prot</span></div>
+      <div style={{fontSize:12,color:C.muted}}>{open===d.name?"▲":"▼"}</div>
      </div>
      {open===d.name&&<div style={{padding:"0 12px 10px"}}>
       {d.meals.map((m,mi)=>(
        <div key={mi} style={{borderTop:`1px solid ${C.border}`,padding:"8px 0"}}>
-        <div style={{fontSize:12,color:C.goldL,fontWeight:600}}>{m.i} {m.t} · {m.n}</div>
-        <div style={{fontSize:10,color:C.muted,margin:"2px 0 4px"}}>{m.kcal} kcal · {m.prot} g prot · carbs {m.carb} · {fmtQ(m.cost)}</div>
-        {m.ings.map((g,gi)=><div key={gi} style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.text,lineHeight:1.6}}><span>{g.q} · {g.n}</span><span style={{color:C.muted,fontFamily:"var(--ui-num)"}}>{fmtQ(g.cost)}</span></div>)}
+        <div style={{fontSize:13,color:C.goldL,fontWeight:600}}>{m.i} {m.t} · {m.n}</div>
+        <div style={{fontSize:12,color:C.muted,margin:"2px 0 4px"}}>{m.kcal} kcal · {m.prot} g prot · carbs {m.carb} · {fmtQ(m.cost)}</div>
+        {m.ings.map((g,gi)=><div key={gi} style={{display:"flex",justifyContent:"space-between",fontSize:12,color:C.text,lineHeight:1.6}}><span>{g.q} · {g.n}</span><span style={{color:C.muted,fontFamily:"var(--ui-num)"}}>{fmtQ(g.cost)}</span></div>)}
        </div>
       ))}
      </div>}
@@ -886,7 +830,13 @@ function App(){
  const [fTimer,setFTimer]=useState(null);
  const day=DAYS[di];
  const L=useLayout();
- const railW=L.rail?(L.wide?232:92):0;
+ const [railOpen,setRailOpen]=useState(()=>{try{return localStorage.getItem("gym:ui:rail")!=="0";}catch{return true;}});
+ const [drawer,setDrawer]=useState(false);
+ useEffect(()=>{try{localStorage.setItem("gym:ui:rail",railOpen?"1":"0");}catch{}},[railOpen]);
+ useEffect(()=>{if(!drawer)return;const k=e=>{if(e.key==="Escape")setDrawer(false);};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k);},[drawer]);
+ useEffect(()=>{if(!L.rail)setDrawer(false);},[L.rail]);
+ const railW=L.rail&&railOpen?(L.wide?232:92):0;
+ const rowNav=L.rail&&(L.wide||drawer);
  const maxW=L.wide?1040:L.rail?920:undefined;
 
  useEffect(()=>{window.scrollTo(0,0);},[tab,di]);
@@ -938,8 +888,8 @@ function App(){
  return(
   <div style={{minHeight:"100vh",background:C.bg,paddingBottom:0,paddingLeft:`calc(${railW}px + env(safe-area-inset-left))`,paddingRight:"env(safe-area-inset-right)"}} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE}>
 
-   {modal&&<Modal src={modal.src} alt={modal.alt} onClose={()=>setModal(null)}/>}
-   <FloatTimer info={fTimer} onSkip={()=>{setFTimer(null);}} left={railW+12} bottom={L.rail?16:76}/>
+   {modal&&<Modal {...modal} onClose={()=>setModal(null)}/>}
+   <FloatTimer info={fTimer} onSkip={()=>{setFTimer(null);}} left={L.rail?(railOpen?railW+12:76):12} bottom={L.rail?16:76}/>
 
    <div style={{maxWidth:maxW,margin:"0 auto"}}>
 
@@ -953,7 +903,7 @@ function App(){
      </div>
      <div style={{textAlign:"right",flexShrink:0}}>
       <div style={{fontFamily:"var(--display)",fontSize:44,fontWeight:800,color:dc,lineHeight:.92}}>{doneSets}<span style={{fontSize:24,color:C.muted}}>/{totalSets}</span></div>
-      <div style={{fontSize:12,color:C.muted,marginTop:4}}>series hechas</div>
+      <div style={{fontSize:13,color:C.muted,marginTop:4}}>series hechas</div>
      </div>
     </div>
     <Barbell plates={plates} color={dc}/>
@@ -987,16 +937,20 @@ function App(){
     <div style={{fontFamily:"var(--display)",fontSize:18,fontWeight:700,color:C.muted,lineHeight:1}}>{doneSets}/{totalSets}</div>
    </div>}
 
-   <nav aria-label="Secciones" style={L.rail?{position:"fixed",top:0,bottom:0,left:0,width:railW,zIndex:90,background:C.panel,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",justifyContent:"safe center",gap:L.short?2:6,padding:`calc(env(safe-area-inset-top) + 8px) 8px 8px calc(env(safe-area-inset-left) + 8px)`,overflowY:"auto",touchAction:"none"}:{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:`${C.panel}f8`,borderTop:`1px solid ${C.border}`,display:"flex",paddingBottom:"env(safe-area-inset-bottom)",paddingLeft:"env(safe-area-inset-left)",paddingRight:"env(safe-area-inset-right)",touchAction:"none"}}
+   {(!L.rail||railOpen||drawer)&&<>
+   {drawer&&<div onClick={()=>setDrawer(false)} style={{position:"fixed",inset:0,zIndex:110,background:"rgba(0,0,0,.55)"}}/>}
+   <nav aria-label="Secciones" style={L.rail?{position:"fixed",top:0,bottom:0,left:0,width:drawer?232:railW,zIndex:drawer?120:90,background:C.panel,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",justifyContent:"safe center",gap:L.short?2:6,padding:`calc(env(safe-area-inset-top) + 8px) 8px 8px calc(env(safe-area-inset-left) + 8px)`,overflowY:"auto",touchAction:"none"}:{position:"fixed",bottom:0,left:0,right:0,zIndex:90,background:`${C.panel}f8`,borderTop:`1px solid ${C.border}`,display:"flex",paddingBottom:"env(safe-area-inset-bottom)",paddingLeft:"env(safe-area-inset-left)",paddingRight:"env(safe-area-inset-right)",touchAction:"none"}}
     onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}>
-    {L.rail&&L.wide&&<div style={{fontFamily:"var(--display)",fontSize:28,fontWeight:800,color:C.text,padding:"0 10px 14px",lineHeight:1}}>Gym Hosni</div>}
-    {TABS.map(([id,label])=>{const on=tab===id;const row=L.rail&&L.wide;return(
-     <button key={id} onClick={()=>setTab(id)} aria-current={on?"page":undefined} style={{flex:L.rail?"0 0 auto":1,minHeight:L.rail?(row?(L.short?44:52):(L.short?52:68)):64,background:row&&on?`${dc}22`:"none",borderRadius:row?16:12,display:"flex",flexDirection:row?"row":"column",alignItems:"center",justifyContent:row?"flex-start":"center",gap:row?12:3,padding:row?"0 12px":0,color:on?C.text:C.muted}}>
+    {L.rail&&<button onClick={()=>{if(drawer){setRailOpen(true);setDrawer(false);}else setRailOpen(false);}} aria-label={drawer?"Fijar la barra lateral":"Ocultar la barra lateral"} style={{minHeight:44,borderRadius:12,background:"none",border:`1px solid ${C.border}`,color:C.muted,fontSize:13,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"0 0 auto"}}>{rowNav?(drawer?"Fijar barra":"‹ Ocultar barra"):"‹"}</button>}
+    {rowNav&&<div style={{fontFamily:"var(--display)",fontSize:28,fontWeight:800,color:C.text,padding:"8px 10px 6px",lineHeight:1}}>Gym Hosni</div>}
+    {TABS.map(([id,label])=>{const on=tab===id;const row=rowNav;return(
+     <button key={id} onClick={()=>{setTab(id);setDrawer(false);}} aria-current={on?"page":undefined} style={{flex:L.rail?"0 0 auto":1,minHeight:L.rail?(row?(L.short?44:52):(L.short?52:68)):64,background:row&&on?`${dc}22`:"none",borderRadius:row?16:12,display:"flex",flexDirection:row?"row":"column",alignItems:"center",justifyContent:row?"flex-start":"center",gap:row?12:3,padding:row?"0 12px":0,color:on?C.text:C.muted}}>
       <span style={{width:54,height:32,borderRadius:16,display:"grid",placeItems:"center",background:on?dc:"transparent",color:on?C.bg:"inherit",transition:"background .2s",flexShrink:0}}><Icon id={id}/></span>
-      <span style={{fontSize:row?15:11,fontWeight:on?800:500}}>{label}</span>
+      <span style={{fontSize:row?15:12,fontWeight:on?800:500}}>{label}</span>
      </button>
     );})}
-   </nav>
+   </nav></>}
+   {L.rail&&!railOpen&&!drawer&&<button aria-label="Abrir menú de secciones" onClick={()=>setDrawer(true)} style={{position:"fixed",left:"calc(12px + env(safe-area-inset-left))",bottom:16,zIndex:95,width:52,height:52,borderRadius:26,background:C.panel,border:`1.5px solid ${C.border}`,color:C.text,display:"grid",placeItems:"center",boxShadow:"0 4px 16px rgba(0,0,0,.45)"}}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>}
 
    {/* ── CONTENT — touch-action:pan-y evita que el scroll vertical active el swipe ── */}
    <div id="content-scroll" style={{paddingBottom:L.rail?32:100,touchAction:"pan-y",overscrollBehavior:"contain"}}>
@@ -1011,7 +965,7 @@ function App(){
       <h2 style={{fontSize:16,fontWeight:800,color:C.text,marginBottom:8}}>Antes de entrenar</h2>
       <div style={{fontSize:14,color:C.text,lineHeight:1.6}}><b style={{color:dc,fontFamily:"var(--display)",fontSize:18,marginRight:8}}>04:00</b>{day.preWorkout}</div>
       <div style={{fontSize:14,color:C.text,lineHeight:1.6}}><b style={{color:dc,fontFamily:"var(--display)",fontSize:18,marginRight:8}}>04:25</b>Llegada: straps, wrist wraps, foam roller</div>
-      <div style={{fontSize:12,color:C.muted,marginTop:8}}>Toca una imagen para verla completa.</div>
+      <div style={{fontSize:13,color:C.muted,marginTop:8}}>Toca la animación de un ejercicio para verla grande.</div>
      </section>
 
      {day.blocks.map((block,bi)=>(
@@ -1059,7 +1013,7 @@ function App(){
       {[["Proteína",`${day.pro} g`,C.teal],["Carbos",`${day.carbs} g`,C.blue],["Grasa",`${day.fat} g`,C.gold],["Energía",`${day.kcal}`,C.goldL]].map(([l,v,c])=>(
        <div key={l} style={{flex:1,background:C.card,borderRadius:16,padding:"12px 4px",textAlign:"center"}}>
         <div style={{fontFamily:"var(--display)",fontSize:28,color:c,fontWeight:800,lineHeight:1}}>{v}</div>
-        <div style={{fontSize:12,color:C.muted,marginTop:4}}>{l}</div>
+        <div style={{fontSize:13,color:C.muted,marginTop:4}}>{l}</div>
        </div>
       ))}
      </div>
@@ -1089,13 +1043,13 @@ function App(){
        <div style={{flex:1,minWidth:0}}>
         <div style={{fontSize:16,color:C.text,fontWeight:700}}>{d.split.charAt(0)+d.split.slice(1).toLowerCase().replace(/liss/i,"cardio suave").replace(/\b([ab])$/,m=>m.toUpperCase())}</div>
         <div style={{display:"flex",gap:6,marginTop:5,flexWrap:"wrap"}}>
-         <span style={{fontSize:12,padding:"2px 9px",borderRadius:20,color:cc,background:`${cc}20`,fontWeight:700}}>Carbos {d.carb.toLowerCase()}</span>
-         {d.tipo==="liss"&&<span style={{fontSize:12,padding:"2px 9px",borderRadius:20,color:C.teal,background:`${C.teal}20`,fontWeight:700}}>L-carnitina 3 g</span>}
+         <span style={{fontSize:13,padding:"2px 9px",borderRadius:20,color:cc,background:`${cc}20`,fontWeight:700}}>Carbos {d.carb.toLowerCase()}</span>
+         {d.tipo==="liss"&&<span style={{fontSize:13,padding:"2px 9px",borderRadius:20,color:C.teal,background:`${C.teal}20`,fontWeight:700}}>L-carnitina 3 g</span>}
         </div>
        </div>
        <div style={{textAlign:"right",flexShrink:0}}>
         <div style={{fontFamily:"var(--display)",fontSize:28,color:C.goldL,fontWeight:800,lineHeight:1}}>{d.k.toLocaleString("en-US")}</div>
-        <div style={{fontSize:12,color:C.muted}}>{d.h==="—"?"kcal":`kcal, ${d.h}`}</div>
+        <div style={{fontSize:13,color:C.muted}}>{d.h==="—"?"kcal":`kcal, ${d.h}`}</div>
        </div>
       </div>);
      })}
@@ -1122,10 +1076,10 @@ function App(){
      <h2 style={{fontFamily:"var(--display)",fontSize:30,fontWeight:800,color:C.orange,margin:"24px 0 8px"}}>Proyección desde el 15 de octubre</h2>
      <div style={{background:C.card,borderRadius:18,padding:"6px 16px"}}>
       {[
-       ["15 Oct","80.6 kg, 23.2% de grasa, abdomen 92 cm, músculo 58.8 kg"],
-       ["15 Nov","~79.5 kg, ≤21.5%, abdomen ≤89 cm, músculo ≥59.9 kg"],
-       ["15 Dic","~78 kg, ~20%, abdomen ~87 cm"],
-       ["Ene 2027","~76 kg, ~18%, abdomen ~84 cm. Meta"],
+       ["15 Oct","177.7 lb, 23.2% de grasa, abdomen 92 cm, músculo 129.6 lb"],
+       ["15 Nov","~175.3 lb, ≤21.5%, abdomen ≤89 cm, músculo ≥132.1 lb"],
+       ["15 Dic","~172 lb, ~20%, abdomen ~87 cm"],
+       ["Ene 2027","~167.6 lb, ~18%, abdomen ~84 cm. Meta"],
       ].map(([f,v])=>(
        <div key={f} style={{display:"flex",gap:14,alignItems:"baseline",padding:"10px 0",borderBottom:`1px solid ${C.border}`}}>
         <span style={{fontFamily:"var(--display)",fontSize:22,fontWeight:800,color:C.goldL,width:84,flexShrink:0}}>{f}</span>

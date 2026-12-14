@@ -25,3 +25,18 @@ a{color:inherit;}
 .pop{animation:scaleIn .28s cubic-bezier(.34,1.56,.64,1);}
 #content-scroll{touch-action:pan-y;overscroll-behavior:contain;}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important;}}
+
+/* Tarjeta de ejercicio */
+.exbody{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);}
+.exinfo{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 12px;align-items:start;}
+.exanim{display:block;width:132px;height:88px;border-radius:12px;overflow:hidden;border:1px solid var(--border,#31423B);padding:0;background:#18221E;}
+.excues{grid-column:1 / -1;list-style:none;margin:2px 0 4px;padding:0;display:grid;gap:6px;}
+.excues li{position:relative;padding-left:16px;font-size:14px;line-height:1.5;color:#ECE8DC;}
+.excues li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#F0C230;}
+.exvars{grid-column:1 / -1;}
+.exsets{min-width:0;}
+@media (min-width:720px){
+ .exbody{grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:20px;align-items:start;}
+ .exinfo{grid-template-columns:minmax(0,1fr);}
+ .exanim{width:100%;height:auto;aspect-ratio:3 / 2;}
+}
